@@ -75,6 +75,14 @@ Later fixes (VM, bpftrace v0.26.0):
   failed at once with an empty main class (double space in `-c`), and step 4 truncated class names
   (`str()` length without `+ 1`). Both fixed, so the smoke steps now really run the workload.
 
+**Do not reuse the uprobe/uretprobe pairs outside Epsilon GC.** A uretprobe replaces the return address on
+the stack with a kernel trampoline; HotSpot reads that slot (`last_Java_sp[-1]`) as the pc of the last Java
+frame, so a GC while a thread is inside a probed entry point crashes the JVM
+(`frame::oops_do_internal: ShouldNotReachHere`, seen on the Quarkus benchmark with G1). The end-to-end port
+(`spring-quarkus-perf-comparison/scripts/perf-lab/scripts/bpf/`) uses a single uprobe on
+`allocate_instance` and finds the entry point by walking the frame-pointer chain; it also uses small integer
+map keys (dumping maps with 1 KB string keys never finished on the real workload).
+
 
 - `scripts/probe-bpf.sh` and `probe/alloc_ctx.bt.in` were written in a container where BPF is
   blocked, so they have been syntax-checked only.
