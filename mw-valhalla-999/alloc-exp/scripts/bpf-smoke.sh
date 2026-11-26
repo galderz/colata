@@ -21,6 +21,9 @@ NEWC2=_ZN11OptoRuntime14new_instance_CEP5KlassP10JavaThread
 # small workload: 2 x 200k iterations, every allocation through the runtime (-XX:-UseTLAB)
 CMD="$JAVA --enable-preview ${COMMON_FLAGS[*]} -XX:-UseTLAB -XX:+UnlockDiagnosticVMOptions -XX:+DumpPerfMapAtExit \
  -Dinner=200000 -Dhistogram=false -cp $CLASSES ValueAllocs cached-call 2"
+# bpftrace -c splits on single spaces: a double space (e.g. left by a line continuation) becomes an
+# empty argument, which java then takes as the main class. Collapse runs of whitespace.
+CMD=$(tr -s ' ' <<<"$CMD")
 
 step_program() {
   case "$1" in
@@ -52,14 +55,14 @@ EOF
 // 4: + variable-length str() (length read from user memory)
 uprobe:$LIB:$ALLOC /pid == cpid/ {
   \$sym = *(uint64 *)(arg0 + $KLASS_NAME);
-  @cls[str(\$sym + $SYMBOL_BODY, *(uint16 *)(\$sym + $SYMBOL_LENGTH))] = count();
+  @cls[str(\$sym + $SYMBOL_BODY, *(uint16 *)(\$sym + $SYMBOL_LENGTH) + 1)] = count();
 }
 EOF
     ;;
     5) cat <<EOF
 // 5: + one uprobe/uretprobe context pair and a string-valued per-thread map
 uprobe:$LIB:$NEWC2 /pid == cpid/ { @ctx[tid] = "C2  OptoRuntime::new_instance_C"; }
-uretprobe:$LIB:$NEWC2 /pid == cpid/ { delete(@ctx[tid]); }
+uretprobe:$LIB:$NEWC2 /pid == cpid/ { \$r = delete(@ctx[tid]); }
 uprobe:$LIB:$ALLOC /pid == cpid/ {
   \$ctx = @ctx[tid];
   if (\$ctx == "") { \$ctx = "VM  other runtime path"; }
@@ -71,7 +74,7 @@ EOF
     6) cat <<EOF
 // 6: + C2 return pc read through JavaThread::_anchor._last_Java_sp
 uprobe:$LIB:$NEWC2 /pid == cpid/ { @ctx[tid] = "C2  OptoRuntime::new_instance_C"; }
-uretprobe:$LIB:$NEWC2 /pid == cpid/ { delete(@ctx[tid]); }
+uretprobe:$LIB:$NEWC2 /pid == cpid/ { \$r = delete(@ctx[tid]); }
 uprobe:$LIB:$ALLOC /pid == cpid/ {
   if (@ctx[tid] != "") {
     @c2_site[*(uint64 *)(*(uint64 *)(arg1 + $THREAD_LAST_JAVA_SP) + 8)] = count();

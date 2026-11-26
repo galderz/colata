@@ -68,6 +68,13 @@ What made it work, besides moving to the VM (commit "Fixes for bpf"):
 The SIGSEGV from the first host attempt did not reproduce in the VM, so `bpf-smoke.sh` (T2) and
 T3 were not needed; the history below is kept in case bpftrace fails elsewhere.
 
+Later fixes (VM, bpftrace v0.26.0):
+- `delete(@ctx[tid])` returns a value in bpftrace 0.26 ("Return value discarded" warnings on every
+  uretprobe); now assigned to `$r` in `probe/alloc_ctx.bt.in` and `scripts/bpf-smoke.sh`.
+- `scripts/bpf-smoke.sh` had the same two bugs as `probe-bpf.sh`: its steps "passed" while `java`
+  failed at once with an empty main class (double space in `-c`), and step 4 truncated class names
+  (`str()` length without `+ 1`). Both fixed, so the smoke steps now really run the workload.
+
 
 - `scripts/probe-bpf.sh` and `probe/alloc_ctx.bt.in` were written in a container where BPF is
   blocked, so they have been syntax-checked only.
