@@ -18,17 +18,24 @@ JEP 401), porting the standalone `alloc-exp` experiment. Concretely:
 4. Add `config.profiler.name: bpf` in `scripts/perf-lab/main.yml`.
 5. Run with `--with-preview --with-vc --with-prof-bpf`.
 
-All of this is done and validated end to end (section 4). Next steps are in section 6.
+All of this is done and validated end to end (section 4).
+
+Second session (section 7): inlining at the `Long` allocation sites, line numbers / stacks for the sites
+(SA scopes for bpf), async-profiler `cstack=vmx` over the same window and its comparison with bpf, and
+whether `-XX:-UseTLAB --alloc 1` equals the bpf counts. Results: `e2e-bpf-results/LONG-SITES-AND-AP-VS-BPF.md`.
+Next steps are in section 6.
 
 ## 2. Where things are (all local commits, NOT pushed)
 
 | repo | branch | commits | content |
 |---|---|---|---|
-| `~/src/spring-quarkus-perf-comparison` | `topic.mw-valhalla` | `03696f3` | bpf profiler: `scripts/perf-lab/helpers/bpf.yml`, `scripts/perf-lab/scripts/bpf/{bpf-alloc.sh,alloc_ctx.bt.in,alloc-report.py}`, `main.yml`, `helpers/requirements.yml`, `run-benchmarks.sh`, `README.md` |
-| `~/src/colata` | `main` (rebased on origin/main) | `15be92a`, `671d2fa`, + the commit adding this file | alloc-exp bpftrace-0.26 fixes, `mw-valhalla-999/run-benchmark-vm.sh`, this file, `mw-valhalla-999/e2e-bpf-results/` (text report only) |
+| `~/src/spring-quarkus-perf-comparison` | `topic.mw-valhalla` | `03696f3`, `7492928` | bpf profiler: `scripts/perf-lab/helpers/bpf.yml`, `scripts/perf-lab/scripts/bpf/{bpf-alloc.sh,alloc_ctx.bt.in,alloc-report.py,PcScopes.java}`, `main.yml`, `helpers/requirements.yml`, `run-benchmarks.sh`, `README.md`; session 2: async-profiler alloc mode (`helpers/async-profiler.yml`, `scripts/async-profiler/{JfrAllocCollapsed.java,ap-alloc-report.py}`, `--profiler-events/-args/-window`, `--async-profiler-home`) |
+| `~/src/colata` | `main` (rebased on origin/main) | `15be92a`, `671d2fa`, `10d493f` + session 2 commit | alloc-exp bpftrace-0.26 fixes, `mw-valhalla-999/run-benchmark-vm.sh`, this file, `mw-valhalla-999/e2e-bpf-results/` (text reports only), session 2: `inline-path.py`, `compare-bpf-ap.py` |
 
 If the new session runs on a different instance, push these first (or copy the repos), otherwise
-they are lost with this instance.
+they are lost with this instance. Raw data of session 2 (JFR, collapsed stacks, bpf raw/scopes, LogCompilation
+logs and `logc -i` outputs) is in `~/e2e-runs/{bpf-1,bpf-2,ap-1,ap-2}` (not committed, 7 GB); sources of the
+OpenTelemetry / Micrometer jars in `~/e2e-runs/src`; `logc.jar` in `~/tools/`.
 
 Environment of this session: isx VM from template `tpl-mw-valhalla-vm` (Fedora 45, kernel 7.3.5,
 bpftrace v0.26.0, no kernel BTF, 24 vCPUs, 58 GB RAM, passwordless sudo). JDK
@@ -43,9 +50,13 @@ exist again before the benchmark builds.
 ```bash
 cd ~/src/colata/mw-valhalla-999
 ./run-benchmark-vm.sh --with-preview --with-vc --with-prof-bpf    # ~5 min (+ first-run SDKMAN/GraalVM install)
+./run-benchmark-vm.sh --with-preview --with-vc --with-prof-ap-alloc --with-log-compilation  # async-profiler, ~5.5 min
 ./run-benchmark-vm.sh --help                                      # options + CPU layout explanation
 ```
-- Output: `~/src/spring-quarkus-perf-comparison/scripts/perf-lab/run/target-host/bpf-alloc.quarkus3-jvm-0.{txt,raw,perf.map,bt,bpftrace.log}`
+- Output: `~/src/spring-quarkus-perf-comparison/scripts/perf-lab/run/target-host/bpf-alloc.quarkus3-jvm-0.{txt,raw,perf.map,scopes,bt,bpftrace.log}`,
+  async-profiler: `.../target-host/jfr.quarkus3-jvm-0.jfr{,.alloc.collapsed,.alloc.txt}`; `--with-log-compilation`
+  writes `~/tmp/compilation-<pid>.log` (move it away before the next run). Requests per run (for per-request
+  numbers): sum of `requestCount` over the phases in `target-host/hyperfoil/*/run/*/all.json`.
   (`--output-dir run`, relative to `scripts/perf-lab`; delete `run/` before a new run).
 - The app runs with `-XX:-UseTLAB` (exact counts) and every allocation hits a uprobe, so throughput
   of a profiled run (~1700 req/s) is meaningless.
@@ -62,8 +73,13 @@ $B offsets <java-home> ~/.cache/bpf-alloc
 sudo $B start <pid> /tmp/x ~/.cache/bpf-alloc [cpu]   # returns once attached (+500 ms settle)
 $B perfmap <pid> /tmp/x                               # jcmd Compiler.perfmap, while the JVM is alive
 sudo $B stop /tmp/x                                   # SIGUSR1 (freeze) + SIGINT, maps -> /tmp/x.raw
+$B scopes <pid> /tmp/x                                 # SA: inlined frames/bci/line of each pc (JVM alive)
 $B report /tmp/x                                      # /tmp/x.txt
 ```
+Inlining at a site: `java -jar ~/tools/logc.jar -i compilation-<pid>.log > logc-i.txt`, then
+`./inline-path.py logc-i.txt <compile id | method regex> '<callee regex>' [--children=N]`. The nmethod address
+in `.scopes` matches `address='...'` of `<nmethod compile_id=...>` in the LogCompilation log.
+async-profiler vs bpf: `./compare-bpf-ap.py <bpf .raw> <bpf requests> <ap .alloc.collapsed> <ap requests> --ap-captured <1 - skipped/total>`.
 To trace from JVM start, start it with `-XX:+UnlockDiagnosticVMOptions -XX:+PauseAtStartup
 -XX:PauseAtStartupFile=<f>`, attach, then delete `<f>`.
 
@@ -134,6 +150,19 @@ quarkus3-jvm, `--enable-preview` + app built with release 28/preview, whole load
 
 ## 6. Open questions / next steps
 
+Session 2 status: item 3 is done (section 7). Item 2 has new data: the store_buf "compiled" callers are C1
+code, and run-to-run tiering varies a lot (bpf-2: `BigIntJdbcType$2.doExtract` stayed C1, 2.8 Longs/req).
+New items:
+- 6. A bpf run with Java caller frames (e.g. `-XX:+PreserveFramePointer` + `ustack`, resolved with the perf
+  map) if the compilation unit + inlined frames from SA are not enough.
+- 7. async-profiler drops ~23% of allocation events under this load (`samples_skipped_total`); if exact
+  async-profiler counts are needed, look at `Profiler::tryLock` (3 of 16 locks) or use fewer app threads.
+- 8. The lambda Long (`VertxHttpServerMetrics.responseEnd:268`, `sample::stop` through
+  `Function<Timer, Long>`, result unused) is the only one of the four Long sites that is avoidable; it is
+  avoidable by C2 only if `apply` gets inlined into its caller (it fails on "already compiled into a big
+  method" / NodeCountInliningCutoff), or in Quarkus by not passing a value-returning method reference.
+
+
 1. **Identity baseline**: run without `--with-preview --with-vc` (same `--with-prof-bpf`) and diff
    per (class, compilation unit) to tell *extra* boxes from moved ones (alloc-exp README section 3
    does this with JFR `--baseline`). Not done yet. A `--baseline` option in `alloc-report.py` would help.
@@ -144,3 +173,24 @@ quarkus3-jvm, `--enable-preview` + app built with release 28/preview, whole load
    AllocAnalyzer `MATERIALIZED at <bytecode>`), and check whether they are value-class materializations.
 4. Optional: host-side vCPU pinning for stable affinity; other runtimes (spring*) via `--runtimes`.
 5. Optional: push the commits / open PRs only if the user asks.
+
+## 7. Session 2: inlining, line numbers, async-profiler cstack=vmx (details: `e2e-bpf-results/LONG-SITES-AND-AP-VS-BPF.md`)
+
+- **Long sites**: `attributes.put(...)` is inlined (down to `HashMap.putVal`/`newNode`) at all three
+  OpenTelemetry sites; C2 buffers the scalarized Long inside the inlined `putVal` (bci 29 / 19) because it is
+  stored into the erased `Object` field `HashMap$Node.value` of an escaping node: unavoidable, and allocated
+  in the identity build too. The Micrometer lambda Long is returned through `Object` and discarded; it stays
+  because `apply` (or `executeInContext`) is not inlined into its caller.
+- **bpf line numbers**: `bpf-alloc.sh scopes` (SA, `PcScopes.java`, run in `bpf-stop` after detaching) adds tier,
+  nmethod and the inlined frames with bci and line per C2 site / store_buf caller. Callers of the compilation
+  unit are still not available from bpf.
+- **async-profiler**: the existing `jfr` profiler got `--profiler-events/--profiler-args/--profiler-window load`
+  and `--async-profiler-home`. 4.6 crashes JDK 28 on attach (use the local build, ≥ #1826); `jfrconv`
+  collapsed output mixes up C1/C2 labels (use `JfrAllocCollapsed.java`); ~23% of events are dropped
+  (`asprof metrics`), roughly uniformly. 5x slower than bpf. Hotspots match bpf per request after correcting
+  for the dropped fraction; differences come from JIT state (warm-up, EA, tiering), not the profilers.
+- **`-XX:-UseTLAB --alloc 1`** posts essentially every allocation to JVMTI (geometric threshold ≤ 19 bytes);
+  JVMTI skips compiler/non-Java threads and hidden-event states, includes arrays; async-profiler then drops
+  ~23%. bpf counts every `allocate_instance` (only the first 500 ms after attaching are skipped).
+- Harness notes: qDup `regex: "^/"` on a read-state did not match a path (used a shell test instead);
+  `pkill -f` from a command line containing the pattern kills your own shell (happened again).

@@ -1,0 +1,51 @@
+per request: bpf 209329 requests, async-profiler 43104 requests, async-profiler counts / 0.769 (captured fraction)
+                                                            bpf/req       ap/req   ap/bpf
+  C2  OptoRuntime::new_instance_C                          1513.170     1666.467     1.10
+  C1  Runtime1::new_instance                                 87.381       78.936     0.90
+  INT InterpreterRuntime::_new                                9.371       13.624     1.45
+  ANY SharedRuntime::store_value_type_fields_to_buf           4.957        2.915     0.59
+  VM  other runtime path                                      1.945       11.182     5.75
+  INT InterpreterRuntime::read_flat_field                     0.069        0.085     1.22
+  C2  Deoptimization::realloc_objects                         0.000        0.000     3.32
+  total instances                                          1616.892     1773.209     1.10
+
+Top (entry point, class) by bpf, per request
+  C2  OptoRuntime::new_instance_C                    java.util.HashMap$Node                                        102.123    117.214   1.15
+  C2  OptoRuntime::new_instance_C                    org.hibernate.engine.spi.EntityKey                             98.934    120.192   1.21
+  C2  OptoRuntime::new_instance_C                    java.util.concurrent.ConcurrentHashMap$Node                    75.472     75.674   1.00
+  C2  OptoRuntime::new_instance_C                    org.hibernate.engine.spi.CollectionKey                         64.026     64.450   1.01
+  C2  OptoRuntime::new_instance_C                    java.lang.String                                               55.015     77.842   1.41
+  C2  OptoRuntime::new_instance_C                    org.hibernate.engine.internal.EntityEntryImpl                  54.888     59.848   1.09
+  C2  OptoRuntime::new_instance_C                    org.hibernate.engine.internal.StatefulPersistenceContext$E     51.934     51.718   1.00
+  C2  OptoRuntime::new_instance_C                    java.util.ArrayList                                            47.264     57.169   1.21
+  C2  OptoRuntime::new_instance_C                    org.hibernate.bytecode.enhance.spi.interceptor.LazyAttribu     46.512     51.489   1.11
+  C2  OptoRuntime::new_instance_C                    org.postgresql.core.Tuple                                      43.264     43.072   1.00
+  C2  OptoRuntime::new_instance_C                    org.acme.domain.StoreFruitPrice                                33.915     33.720   0.99
+  C2  OptoRuntime::new_instance_C                    org.hibernate.sql.results.graph.entity.internal.BatchEntit     33.838     33.575   0.99
+  C2  OptoRuntime::new_instance_C                    org.acme.domain.StoreFruitPriceId                              33.748     33.708   1.00
+  C2  OptoRuntime::new_instance_C                    java.math.BigInteger                                           33.730     33.559   0.99
+  C2  OptoRuntime::new_instance_C                    org.acme.dto.AddressDTO                                        33.702     33.543   1.00
+  C2  OptoRuntime::new_instance_C                    org.acme.dto.StoreFruitPriceDTO                                28.635     33.567   1.17
+  C2  OptoRuntime::new_instance_C                    java.math.BigDecimal                                           27.453     33.431   1.22
+  C2  OptoRuntime::new_instance_C                    org.acme.dto.StoreDTO                                          26.535     33.585   1.27
+  C2  OptoRuntime::new_instance_C                    java.util.LinkedHashMap$Entry                                  20.008     19.854   0.99
+  C2  OptoRuntime::new_instance_C                    java.util.HashMap                                              17.945     17.799   0.99
+  C2  OptoRuntime::new_instance_C                    org.hibernate.engine.internal.NaturalIdResolutionsImpl$Res     17.602     17.677   1.00
+  C2  OptoRuntime::new_instance_C                    org.acme.domain.Address                                        14.762     15.924   1.08
+  C2  OptoRuntime::new_instance_C                    java.util.ArrayList$Itr                                        12.932     16.549   1.28
+  C2  OptoRuntime::new_instance_C                    java.util.stream.ReferencePipeline$Head                        11.004     10.975   1.00
+  C2  OptoRuntime::new_instance_C                    tools.jackson.databind.type.TypeBindings$AsKey                 10.660     10.711   1.00
+
+Top (entry point, class) by async-profiler not in the bpf top 25
+  C2  OptoRuntime::new_instance_C                    io.quarkus.vertx.core.runtime.VertxMDC$2                        0.000     25.325 5301315.88
+  C2  OptoRuntime::new_instance_C                    java.util.stream.ReferencePipeline$3                            9.526     10.767   1.13
+  C2  OptoRuntime::new_instance_C                    java.util.ImmutableCollections$ListN                           10.614     10.765   1.01
+  C2  OptoRuntime::new_instance_C                    java.util.stream.ReferencePipeline$3$1                          9.424     10.760   1.14
+  C2  OptoRuntime::new_instance_C                    tools.jackson.databind.type.TypeBindings                       10.306     10.444   1.01
+  C2  OptoRuntime::new_instance_C                    java.util.concurrent.ConcurrentHashMap                         10.366     10.141   0.98
+  C2  OptoRuntime::new_instance_C                    io.opentelemetry.context.ArrayBasedContext                      8.176      9.938   1.22
+  C2  OptoRuntime::new_instance_C                    org.hibernate.sql.results.internal.LoadingCollectionEntryI      9.938      9.817   0.99
+  C2  OptoRuntime::new_instance_C                    java.util.stream.ReferencePipeline$2$1                          8.490      9.769   1.15
+  C2  OptoRuntime::new_instance_C                    java.util.Spliterators$IteratorSpliterator                      9.606      9.760   1.02
+  C2  OptoRuntime::new_instance_C                    java.util.stream.Nodes$SpinedNodeBuilder                        9.651      9.744   1.01
+  C2  OptoRuntime::new_instance_C                    java.util.stream.ReferencePipeline$2                            9.573      9.711   1.01

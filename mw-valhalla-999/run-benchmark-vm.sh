@@ -13,6 +13,13 @@
 #   --with-prof-jfr     built-in JFR with allocation events
 #   --with-prof-bpf     bpftrace: exact allocation counts per HotSpot entry point, C2 sites of boxed classes
 #                       (scripts/perf-lab/helpers/bpf.yml; the app runs with -XX:-UseTLAB, so it is slow)
+#   --with-prof-ap-alloc
+#                       async-profiler, every allocation with mixed Java + HotSpot stacks over the same
+#                       window as bpf: -e alloc --alloc 1 --cstack vmx, -XX:-UseTLAB, --profiler-window load
+#                       (scripts/perf-lab/helpers/async-profiler.yml; slow, like bpf)
+#   --with-log-compilation
+#                       -XX:+LogCompilation to ~/tmp/compilation-<pid>.log (C2 inlining decisions;
+#                       read with: java -jar logc.jar -i <log>, logc.jar from jdk/src/utils/LogCompilation)
 #
 # Typical BPF run:  ./run-benchmark-vm.sh --with-preview --with-vc --with-prof-bpf
 # Report:           run/<timestamp>/target-host/bpf-alloc.quarkus3-jvm-0.txt
@@ -71,6 +78,8 @@ while [[ $# -gt 0 ]]; do
         --with-prof-ap)     WITH_PROF_AP=true;   shift ;;
         --with-prof-jfr)    WITH_PROF_JFR=true;  shift ;;
         --with-prof-bpf)    WITH_PROF_BPF=true;  shift ;;
+        --with-prof-ap-alloc) WITH_PROF_AP_ALLOC=true; shift ;;
+        --with-log-compilation) WITH_LOG_COMPILATION=true; shift ;;
         --help)
             sed -n '2,/^$/{ s/^# \{0,1\}//; p }' "$0"
             exit 0
@@ -138,6 +147,25 @@ if [[ "$WITH_PROF_BPF" == true ]]; then
     PROFILER=bpf
 fi
 
+profiler_args=()
+if [[ "$WITH_PROF_AP_ALLOC" == true ]]; then
+    # every allocation reaches the runtime and is reported to JVMTI (sampling interval 1 byte): exact counts
+    jvm_args+=(-XX:-UseTLAB)
+    PROFILER=jfr
+    profiler_args+=(--profiler-events alloc --profiler-args "--alloc 1 --cstack vmx --chunksize 100g" --profiler-window load)
+fi
+
+if [[ "$PROFILER" == jfr ]]; then
+    # async-profiler 4.6 (the release the harness downloads) crashes JDK 28 on attach; the local build has
+    # the JDK 28 fixes (#1826)
+    profiler_args+=(--async-profiler-home "${ASYNC_PROFILER_HOME:-$SRC/async-profiler/build}")
+fi
+
+if [[ "$WITH_LOG_COMPILATION" == true ]]; then
+    mkdir -p $HOME/tmp
+    jvm_args+=(-XX:+UnlockDiagnosticVMOptions -XX:+LogCompilation -XX:LogFile=$HOME/tmp/compilation-%p.log)
+fi
+
 if [[ "$WITH_DEBUG" == true ]]; then
     jvm_args+=(-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=*:5005)
 fi
@@ -164,6 +192,7 @@ fi
   --springboot4-version 4.0.5 \
   --output-dir run \
   --profiler $PROFILER \
+  "${profiler_args[@]}" \
   --quarkus-version 999-SNAPSHOT \
   --quarkus-build-config-args "${quarkus_build_args[*]}" \
   --runtimes quarkus3-jvm \
