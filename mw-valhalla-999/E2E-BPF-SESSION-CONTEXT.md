@@ -155,8 +155,10 @@ code, and run-to-run tiering varies a lot (bpf-2: `BigIntJdbcType$2.doExtract` s
 New items:
 - 6. A bpf run with Java caller frames (e.g. `-XX:+PreserveFramePointer` + `ustack`, resolved with the perf
   map) if the compilation unit + inlined frames from SA are not enough.
-- 7. async-profiler drops ~23% of allocation events under this load (`samples_skipped_total`); if exact
-  async-profiler counts are needed, look at `Profiler::tryLock` (3 of 16 locks) or use fewer app threads.
+- 7. async-profiler drops ~23% of allocation events under this load (`samples_skipped_total`), cause not
+  established; and whether tiers need `cstack=vmx`: separate session, `AP-DROPPED-EVENTS-AND-CSTACK-CONTEXT.md`.
+- 9. jfrconv collapsed output merges C1/C2/interpreted labels: separate session,
+  `AP-JFRCONV-TIER-LABELS-CONTEXT.md`.
 - 8. The lambda Long (`VertxHttpServerMetrics.responseEnd:268`, `sample::stop` through
   `Function<Timer, Long>`, result unused) is the only one of the four Long sites that is avoidable; it is
   avoidable by C2 only if `apply` gets inlined into its caller (it fails on "already compiled into a big
@@ -187,10 +189,13 @@ New items:
 - **async-profiler**: the existing `jfr` profiler got `--profiler-events/--profiler-args/--profiler-window load`
   and `--async-profiler-home`. 4.6 crashes JDK 28 on attach (use the local build, ≥ #1826); `jfrconv`
   collapsed output mixes up C1/C2 labels (use `JfrAllocCollapsed.java`); ~23% of events are dropped
-  (`asprof metrics`), roughly uniformly. 5x slower than bpf. Hotspots match bpf per request after correcting
+  (`asprof metrics`, cause not established), roughly uniformly. 5x slower than bpf. Hotspots match bpf per request after correcting
   for the dropped fraction; differences come from JIT state (warm-up, EA, tiering), not the profilers.
 - **`-XX:-UseTLAB --alloc 1`** posts essentially every allocation to JVMTI (geometric threshold ≤ 19 bytes);
   JVMTI skips compiler/non-Java threads and hidden-event states, includes arrays; async-profiler then drops
   ~23%. bpf counts every `allocate_instance` (only the first 500 ms after attaching are skipped).
+- `inline-path.py` selectors: a compile id, a method regex (all compiles), or `0x<pc>` with `--log <LogCompilation
+  log>` (compiles whose nmethod range contains the pc, e.g. a bpf return pc; warns on code-cache reuse) and
+  shows `make_not_entrant`. `e2e-bpf-results/long-sites-inlining.sh` regenerates `long-sites-inlining.txt`.
 - Harness notes: qDup `regex: "^/"` on a read-state did not match a path (used a shell test instead);
   `pkill -f` from a command line containing the pattern kills your own shell (happened again).

@@ -1,10 +1,18 @@
 # C2 inlining at the java.lang.Long allocation sites (quarkus3-jvm, --enable-preview, app built with value classes)
-# Generated with: java -jar logc.jar -i <LogCompilation log> > logc-i.txt; inline-path.py logc-i.txt <compile> <callee regex> [--children=N]
-# (logc.jar: jdk/src/utils/LogCompilation, mvn package). bpf-2: nmethod -> compile id via address='...' in the LogCompilation log.
+# logc-i.txt = java -jar logc.jar -i <LogCompilation log> (jdk/src/utils/LogCompilation, mvn package).
+# Each block shows the exact inline-path.py command. Selector choice:
+#  - bpf-2: the selector is a return pc recorded by bpf (@c2_site in the .raw, also in the .scopes file);
+#    --log finds the compile(s) whose nmethod range contains it. All 5 pcs below map to exactly one compile.
+#  - async-profiler runs: no pc in the profile, only the compilation unit's method and tier, so the
+#    selector is a method regex matching all compiles of that method; the matching level-4 compile(s)
+#    are candidates (one per site in ap-2; two for executeInContext in ap-1, see the end).
+#  - '-> <id> make_not_entrant: <reason>' = that code was invalidated later.
 
 ########## bpf-2 run (bpf + SA scopes + LogCompilation), 209,329 requests
-# SA: Long C2 site 388,529x  nmethod 0x00007f093c2f2f08 = compile 9376
-#   SqlClientAttributesExtractor.onStart@885:187 > ServerAttributesExtractor.onStart@6:47 > InternalServerAttributesExtractor.onStart@64:33 > UnsafeAttributes.put@7:69 > HashMap.put@9:644 > HashMap.putVal@29:662
+# Long C2 site, 388,529x. SA: SqlClientAttributesExtractor.onStart@885:187 > ServerAttributesExtractor.onStart@6:47 >
+#   InternalServerAttributesExtractor.onStart@64:33 > UnsafeAttributes.put@7:69 > HashMap.put@9:644 > HashMap.putVal@29:662
+$ inline-path.py bpf-2/logc-i.txt 0x7f093c2f3550 InternalServerAttributesExtractor::onStart --children=4 --log bpf-2/compilation-pid26577.log
+# 0x7f093c2f3550 is in nmethod 0x00007f093c2f2f08 of compile 9376 (level 4, installed at 31.628s)
 9376 4      io.opentelemetry.instrumentation.api.incubator.semconv.db.SqlClientAttributesExtractor::onStart (889 bytes)(code size: 22984)
     @ 885 io.opentelemetry.instrumentation.api.semconv.network.ServerAttributesExtractor::onStart succeed: inline (hot)
       @ 6 io.opentelemetry.instrumentation.api.semconv.network.internal.InternalServerAttributesExtractor::onStart succeed: inline (hot)
@@ -16,9 +24,11 @@
               @ 56 java.util.HashMap::newNode succeed: inline (hot)
               @ 152 java.util.HashMap::newNode succeed: inline (hot)
               @ 288 java.util.HashMap::resize fail: already compiled into a medium method
+#   (the --children output is filtered here to the put at bci 64; full: drop the grep/awk)
 
-# SA: Long C2 site 172,613x  nmethod 0x00007f093c434b88 = compile 11404
-#   AdditionalServerAttributesExtractor.onEnd@42:336 > UnsafeAttributes.put@7:69 > HashMap.put@9:644 > HashMap.putVal@29:662
+# Long C2 site, 172,613x. SA: AdditionalServerAttributesExtractor.onEnd@42:336 > UnsafeAttributes.put@7:69 > HashMap.put@9:644 > HashMap.putVal@29:662
+$ inline-path.py bpf-2/logc-i.txt 0x7f093c4358c4 getContentLength|Long::valueOf|UnsafeAttributes::put|HashMap::(put|putVal|resize|newNode) --log bpf-2/compilation-pid26577.log
+# 0x7f093c4358c4 is in nmethod 0x00007f093c434b88 of compile 11404 (level 4, installed at 49.050s)
 11404 4      io.quarkus.opentelemetry.runtime.tracing.instrumentation.vertx.HttpInstrumenterVertxTracer$AdditionalServerAttributesExtractor::onEnd (49 bytes)(code size: 8080)
     @ 14 io.quarkus.opentelemetry.runtime.tracing.instrumentation.vertx.HttpInstrumenterVertxTracer$AdditionalServerAttributesExtractor::getContentLength succeed: inline (hot)
       @ 22 java.lang.Long::valueOf succeed: inline (hot)
@@ -41,26 +51,60 @@
           @ 152 java.util.HashMap::newNode succeed: inline (hot)
           @ 288 java.util.HashMap::resize fail: already compiled into a medium method
 
-# SA: Long C2 site 134,077x  nmethod 0x00007f093c439a08 = compile 11382
-#   HttpServerAttributesExtractor.onEnd@8:95 > HttpCommonAttributesExtractor.onEnd@50:96 > UnsafeAttributes.put@7:69 > HashMap.put@9:644 > HashMap.putVal@19:661
+# Long C2 site, 134,077x. SA: HttpServerAttributesExtractor.onEnd@8:95 > HttpCommonAttributesExtractor.onEnd@50:96 > UnsafeAttributes.put@7:69 > HashMap.put@9:644 > HashMap.putVal@19:661
+$ inline-path.py bpf-2/logc-i.txt 0x7f093c439f38 Long::valueOf|UnsafeAttributes::put|HashMap::(put|putVal|resize) --log bpf-2/compilation-pid26577.log
+# 0x7f093c439f38 is in nmethod 0x00007f093c439a08 of compile 11382 (level 4, installed at 49.209s)
 11382 4      io.opentelemetry.instrumentation.api.semconv.http.HttpServerAttributesExtractor::onEnd (46 bytes)(code size: 6800)
     @ 8 io.opentelemetry.instrumentation.api.semconv.http.HttpCommonAttributesExtractor::onEnd succeed: inline (hot)
       @ 47 java.lang.Long::valueOf succeed: inline (hot)
       @ 50 io.opentelemetry.instrumentation.api.instrumenter.UnsafeAttributes::put succeed: inline (hot)
         @ 7 java.util.HashMap::put succeed: inline (hot)
           @ 9 java.util.HashMap::putVal succeed: inline (hot)
+            @ 20 java.util.HashMap::resize fail: already compiled into a medium method
+            @ 288 java.util.HashMap::resize fail: already compiled into a medium method
 
-# SA: Long C2 sites 130,586x + 38,899x  nmethods 0x00007f093c417608 = compile 11370, 0x00007f093c759308 = compile 13268
-#   VertxHttpServerMetrics$$Lambda.apply@14 (areturn: Long returned as Object)
+# Long C2 sites, 130,586x and 38,899x. SA: VertxHttpServerMetrics$$Lambda.apply@14 (areturn: the Long is returned as Object).
+# apply was compiled 4 times (tier 2, 4, 3, 4): C2 compile 11370 hit an uncommon trap, was made not entrant, the
+# method went back to tier 3 and was recompiled by C2 as 13268. Both C2 versions allocated during the run (two pcs):
+$ inline-path.py bpf-2/logc-i.txt 0x7f093c418d14 Sample::stop|Long::valueOf --log bpf-2/compilation-pid26577.log
+# 0x7f093c418d14 is in nmethod 0x00007f093c417608 of compile 11370 (level 4, installed at 46.872s)
 11370 4      io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda/0x000000009b66f800::apply (15 bytes)(code size: 14824)
     @ 8 io.micrometer.core.instrument.Timer$Sample::stop succeed: inline (hot)
     @ 11 java.lang.Long::valueOf succeed: inline (hot)
+  -> 11370 make_not_entrant: uncommon trap
+
+$ inline-path.py bpf-2/logc-i.txt 0x7f093c7594c8 Sample::stop|Long::valueOf --log bpf-2/compilation-pid26577.log
+# 0x7f093c7594c8 is in nmethod 0x00007f093c759308 of compile 13268 (level 4, installed at 137.564s)
+13268 4      io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda/0x000000009b66f800::apply (15 bytes)(code size: 424)
+    @ 8 io.micrometer.core.instrument.Timer$Sample::stop fail: already compiled into a big method
+    @ 11 java.lang.Long::valueOf succeed: inline (hot)
+
+# all compiles of apply (what a method regex selects):
+$ inline-path.py bpf-2/logc-i.txt VertxHttpServerMetrics\$\$Lambda.*::apply Sample::stop|Long::valueOf
+10216 2      io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda/0x000000009b66f800::apply (15 bytes)(code size: 376)
+    @ 8 io.micrometer.core.instrument.Timer$Sample::stop fail: callee uses too much stack
+    @ 11 java.lang.Long::valueOf fail: callee is too large
+  -> 10216 make_not_entrant: not used
+
+11370 4      io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda/0x000000009b66f800::apply (15 bytes)(code size: 14824)
+    @ 8 io.micrometer.core.instrument.Timer$Sample::stop succeed: inline (hot)
+    @ 11 java.lang.Long::valueOf succeed: inline (hot)
+  -> 11370 make_not_entrant: uncommon trap
+
+13254 3      io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda/0x000000009b66f800::apply (15 bytes)(code size: 536)
+    @ 8 io.micrometer.core.instrument.Timer$Sample::stop fail: callee uses too much stack
+    @ 11 java.lang.Long::valueOf fail: callee is too large
+  -> 13254 make_not_entrant: not used
 
 13268 4      io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda/0x000000009b66f800::apply (15 bytes)(code size: 424)
     @ 8 io.micrometer.core.instrument.Timer$Sample::stop fail: already compiled into a big method
     @ 11 java.lang.Long::valueOf succeed: inline (hot)
 
-# ... and why apply is not inlined into its callers (executeInContext inlined into responseEnd):
+# why apply is not inlined into its callers (all compiles of responseComplete / responseEnd that reach it):
+$ inline-path.py bpf-2/logc-i.txt responseComplete|VertxHttpServerMetrics::responseEnd  executeInContext|VertxHttpServerMetrics\$\$Lambda.*::apply
+10166 2      io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics::responseEnd (186 bytes)(code size: 3536)
+    @ 175 io.quarkus.micrometer.runtime.export.exemplars.NoopOpenTelemetryExemplarContextUnwrapper::executeInContext succeed: inline
+  -> 10166 make_not_entrant: not used
 
 11352 4      io.vertx.core.http.impl.http1.Http1ServerConnection::responseComplete (150 bytes)(code size: 22720)
     @ 26 io.vertx.core.http.impl.http1.Http1ServerConnection::reportResponseComplete succeed: inline (hot)
@@ -77,8 +121,24 @@
     @ 175 io.quarkus.micrometer.runtime.export.exemplars.NoopOpenTelemetryExemplarContextUnwrapper::executeInContext succeed: inline (hot)
       @ 2 io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda/0x000000009b66f800::apply fail: already compiled into a big method
 
-########## ap-1 / ap-2 runs (async-profiler cstack=vmx + LogCompilation)
-# ap-1: executeInContext is the compilation unit, apply inlined into it; why executeInContext is not inlined:
+########## ap-1 run (async-profiler cstack=vmx + LogCompilation), 40,359 requests
+# compilation unit in the profile: NoopOpenTelemetryExemplarContextUnwrapper.executeInContext [C2], apply inlined.
+# Two C2 compiles of executeInContext exist (13163, made not entrant at 132.9 s, and 13838 after it); the profile
+# cannot tell which one allocated (both inline apply the same way):
+$ inline-path.py ap-1/logc-i.txt NoopOpenTelemetryExemplarContextUnwrapper::executeInContext Lambda.*::apply|Sample::stop|Long::valueOf
+13163 4      io.quarkus.micrometer.runtime.export.exemplars.NoopOpenTelemetryExemplarContextUnwrapper::executeInContext (8 bytes)(code size: 3840)
+    @ 2 io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda/0x000000007e5e1c00::apply succeed: inline (hot)
+      @ 8 io.micrometer.core.instrument.Timer$Sample::stop succeed: inline (hot)
+      @ 11 java.lang.Long::valueOf succeed: inline (hot)
+  -> 13163 make_not_entrant: uncommon trap
+
+13838 4      io.quarkus.micrometer.runtime.export.exemplars.NoopOpenTelemetryExemplarContextUnwrapper::executeInContext (8 bytes)(code size: 6064)
+    @ 2 io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda/0x000000007e5e1c00::apply succeed: inline (hot)
+      @ 8 io.micrometer.core.instrument.Timer$Sample::stop succeed: inline (hot)
+      @ 11 java.lang.Long::valueOf succeed: inline (hot)
+
+# why executeInContext is not inlined into responseComplete (the compile containing responseEnd):
+$ inline-path.py ap-1/logc-i.txt 13099 OpenTelemetryContextUnwrapper::executeInContext|NoopOpenTelemetryExemplarContextUnwrapper::executeInContext
 13099 4      io.vertx.core.http.impl.http1.Http1ServerConnection::responseComplete (150 bytes)(code size: 29480)
     @ 26 io.vertx.core.http.impl.http1.Http1ServerConnection::reportResponseComplete succeed: inline (hot)
       @ 58 io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics::responseEnd succeed: inline (hot)
@@ -87,12 +147,8 @@
             type profile io.quarkus.micrometer.runtime.export.exemplars.OpenTelemetryContextUnwrapper -> io.quarkus.micrometer.runtime.export.exemplars.NoopOpenTelemetryExemplarContextUnwrapper (100%)
           @ 175 io.quarkus.micrometer.runtime.export.exemplars.NoopOpenTelemetryExemplarContextUnwrapper::executeInContext fail: NodeCountInliningCutoff
 
-13163 4      io.quarkus.micrometer.runtime.export.exemplars.NoopOpenTelemetryExemplarContextUnwrapper::executeInContext (8 bytes)(code size: 3840)
-    @ 2 io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda/0x000000007e5e1c00::apply succeed: inline (hot)
-      @ 8 io.micrometer.core.instrument.Timer$Sample::stop succeed: inline (hot)
-      @ 11 java.lang.Long::valueOf succeed: inline (hot)
-
-# ap-2: same sites, same shapes:
+########## ap-2 run, 43,104 requests: same sites, same shapes (one level-4 compile per method)
+$ inline-path.py ap-2/logc-i.txt ^\d+ +4 .*InternalServerAttributesExtractor::onStart Long::valueOf|UnsafeAttributes::put|HashMap::(put|putVal|resize)
 11376 4      io.opentelemetry.instrumentation.api.semconv.network.internal.InternalServerAttributesExtractor::onStart (71 bytes)(code size: 12872)
     @ 26 io.opentelemetry.instrumentation.api.instrumenter.UnsafeAttributes::put succeed: inline (hot)
       @ 7 java.util.HashMap::put succeed: inline (hot)
@@ -106,6 +162,7 @@
           @ 20 java.util.HashMap::resize fail: already compiled into a medium method
           @ 288 java.util.HashMap::resize fail: already compiled into a medium method
 
+$ inline-path.py ap-2/logc-i.txt ^\d+ +4 .*NoopOpenTelemetryExemplarContextUnwrapper::executeInContext Lambda.*::apply|Sample::stop|Long::valueOf
 12418 4      io.quarkus.micrometer.runtime.export.exemplars.NoopOpenTelemetryExemplarContextUnwrapper::executeInContext (8 bytes)(code size: 600)
     @ 2 io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda/0x000000001b656400::apply succeed: inline (hot)
       @ 8 io.micrometer.core.instrument.Timer$Sample::stop succeed: inline (hot)

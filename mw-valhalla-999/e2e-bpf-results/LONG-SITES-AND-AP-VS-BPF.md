@@ -29,6 +29,52 @@ Best combination found:
 `-XX:+PrintInlining` would also give reasons, but prints to stdout without compile addresses; LogCompilation
 costs little (106 MB log for the run) and can run together with either profiler (`--with-log-compilation`).
 
+### async-profiler (`-e alloc --alloc 1 --cstack vmx`, `-XX:-UseTLAB`)
+
+```mermaid
+flowchart TD
+    A["C2 code: allocation needs a heap object<br/>(TLAB off: slow path)"] -->|"call new_instance_blob"| B["OptoRuntime::new_instance_C<br/>→ InstanceKlass::allocate_instance<br/>→ MemAllocator::allocate"]
+    B --> C["notify_allocation_jvmti_sampler<br/>(interval 1 byte: every object)"]
+    C -->|"JVMTI SampledObjectAlloc<br/>(value objects: can_support_value_objects)"| D["async-profiler ObjectSampler::recordAllocation<br/>→ Profiler::recordSample"]
+    D -->|"not recorded: samples_skipped_total++<br/>(~23%, cause under investigation)"| X(("lost"))
+    D --> E["StackWalker::walkVM (mixed):<br/>C++ frames, stub frame, then return pc into the nmethod"]
+    E --> F["nmethod at pc: level() → C1 / C2 label<br/>findScopeOffset(pc) + ScopeDesc::decode<br/>→ inlined frames, method + bci per frame"]
+    F --> G["call trace storage + JFR event<br/>(frame type, bci per frame; line from the method's line table)"]
+    G -->|"JfrAllocCollapsed.java"| H["collapsed stacks: Class.method:line@bci_[j|1|0|i]"]
+    H -->|"ap-alloc-report.py"| I["site = compilation unit [tier] > inlined frames > allocating frame<br/>(e.g. onStart [C2] > UnsafeAttributes.put > HashMap.put > putVal@29)"]
+    I -->|"method name + tier of the compilation unit<br/>(no compile id, no pc in the profile)"| J["LogCompilation log → logc.jar -i → logc-i.txt"]
+    J -->|"inline-path.py logc-i.txt METHOD_REGEX CALLEE_REGEX<br/>all compiles of that method; pick the level-4 one(s)"| K["inlining tree + reasons around the site<br/>(several C2 compiles of the method: ambiguous)"]
+```
+
+### bpf (uprobe on `InstanceKlass::allocate_instance`, `-XX:-UseTLAB`)
+
+```mermaid
+flowchart TD
+    A["C2 code: allocation needs a heap object<br/>(TLAB off: slow path)"] -->|"call new_instance_blob"| B["OptoRuntime::new_instance_C<br/>→ InstanceKlass::allocate_instance"]
+    B -->|"uprobe (every call)"| C["alloc_ctx.bt: walk the frame-pointer chain,<br/>match return addresses → entry point = new_instance_C"]
+    C --> D["return pc into the C2 code = *(last_Java_sp + 8)<br/>@c2_site[Klass*, pc]++ (in-kernel map)"]
+    D -->|"bpf-alloc.sh stop: maps → .raw"| E[".raw: (class, return pc, count)"]
+    E -->|"bpf-alloc.sh perfmap (jcmd Compiler.perfmap)"| F["pc → compiled method name (compilation unit)"]
+    E -->|"bpf-alloc.sh scopes: SA attaches to the live JVM (PcScopes.java)"| G["CodeCache.findBlob(pc) → nmethod (start address, level)<br/>PcDesc at pc → ScopeDesc chain<br/>→ inlined frames, bci, line"]
+    F --> H["alloc-report.py: site = tier + nmethod + compilation unit > inlined frames > allocating frame"]
+    G --> H
+    E -->|"return pc"| J["inline-path.py logc-i.txt 0xPC CALLEE_REGEX --log LOG"]
+    L["LogCompilation log: nmethod elements: compile_id, address, size<br/>→ logc.jar -i → logc-i.txt"] --> J
+    J -->|"nmethod range containing the pc → compile id(s)"| K["inlining tree + reasons of exactly that compile<br/>(+ make_not_entrant if the code was invalidated later)"]
+```
+
+**Choosing the compilation.** A method is usually compiled several times (tier 2/3 by C1, tier 4 by C2,
+recompiled by C2 after deoptimization). With bpf the recorded return pc identifies the nmethod, and
+`inline-path.py <logc-i.txt> 0x<pc> <callee regex> --log <LogCompilation log>` finds the compile whose nmethod
+range contains it; code-cache reuse can make that ambiguous (36 of the 1,446 pcs of bpf-2 lie in ranges that
+two nmethods occupied during the run; none of the Long sites does). With async-profiler only the method and
+tier are known, so the selector is a method regex and all its level-4 compiles are candidates. Example from
+bpf-2: the lambda's `apply` was compiled four times (tier 2, C2 11370, tier 3, C2 13268); 11370 hit an
+uncommon trap and was made not entrant, and both C2 versions allocated during the run (two different pcs,
+130,586 and 38,899 Longs). In ap-1, `executeInContext` had two C2 compiles (13163, made not entrant, and
+13838) and the profile cannot tell them apart. See `long-sites-inlining.txt` (every block shows the command;
+`long-sites-inlining.sh` regenerates it).
+
 ## 2. The java.lang.Long C2 sites (> 200,000 in bpf-1)
 
 All four sites are the same in all runs; only the compilation unit (which method the code was compiled
@@ -93,11 +139,16 @@ load, stop after it, same window as bpf), `--async-profiler-home` (local build),
 - **`jfrconv -o collapsed` mislabels tiers**: it builds a flame graph tree and merges the interpreted/C1/C2
   variants of a frame at the same position by majority vote (`one.convert.Frame.getType`). In ap-1 this put
   78% of the `Runtime1::new_instance` allocations under frames labelled C2. `JfrAllocCollapsed.java` (new)
-  writes every (stack, class) with its recorded frame types, bci and line.
+  writes every (stack, class) with its recorded frame types, bci and line. Whether jfrconv should change:
+  `../AP-JFRCONV-TIER-LABELS-CONTEXT.md`.
 - **async-profiler drops events**: `asprof metrics` before stopping showed `samples_skipped_total`
-  24,224,336 of 104,895,325 (23%) in ap-2. `Profiler::recordSample` gives up when three of its 16 locks are
-  busy (many threads on 4 vCPUs; a preempted holder blocks its locks), and JFR chunk switches drop events too
-  (0.4% on a single thread with 3 chunk switches; `--chunksize 100g` avoids them). The drop is roughly
+  24,224,336 of 104,895,325 (23%) in ap-2. **The cause is not established.** In the source,
+  `samples_skipped_total` is only incremented in `Profiler::recordSample` when `RateLimit::allow` (off by
+  default) or `tryLock` on 3 of 16 locks fails; stack-walk failures are recorded as events with error frames
+  instead (only 13 `break_compiled` stacks, 17,016 events, in ap-2). That points at lock contention, but it was
+  not measured. Separately, JFR chunk switches lost events too (0.4% on a single thread with 3 chunk switches;
+  `--chunksize 100g` avoids them), and whether those show up in the counter is not known. Investigation:
+  `../AP-DROPPED-EVENTS-AND-CSTACK-CONTEXT.md`. The drop is roughly
   uniform: objects allocated exactly N times per request come out at 0.76-0.77 N (e.g. `Fruit` 7.56/req,
   bpf: 10.000/req), the same as the overall captured fraction 0.769.
 
@@ -137,7 +188,7 @@ Not quite, but close on the *event set*; the difference is in what gets recorded
   `should_hide_jvmti_events()` (virtual-thread transitions, upcalls); value objects only with
   `can_support_value_objects`. bpf sees every `InstanceKlass::allocate_instance` of the process.
 - **Arrays:** included by JVMTI (21.8M in ap-1), not by the bpf probe.
-- **async-profiler then drops ~23%** (lock contention, chunk switches), reported only as a counter.
+- **async-profiler then drops ~23%** (cause not established, see above), reported only as a counter.
 - **bpf did not sample:** every `allocate_instance` call hits the uprobe; the only gaps are the first 500 ms
   after attaching (`@settle_skipped`, single digits) and a handful of garbled names/pcs. bpf-2 counted
   `Fruit` 10.000/req and `FruitDTO` 10.000/req exactly.
