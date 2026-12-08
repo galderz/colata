@@ -152,3 +152,24 @@ mkdir -p ~/e2e-runs/vc-3 && cp -r $R/target-host ~/e2e-runs/vc-3/ && mv ~/tmp/co
 4. Are there classes with *fewer* allocations in the value run?
 5. Summarize findings in a text report under `e2e-bpf-results/` and update this file / the E2E
    context with conclusions and next steps. Local commits only; don't push unless asked.
+
+## 7. Outcome (session 3, done; details: `e2e-bpf-results/IDENTITY-VS-VALUE-ALLOCS.md`)
+
+- Section 3 was wrong: the `~/.m2` libraries contained preview class files (hibernate-core 2,496 classes,
+  quarkus-hibernate-orm, panache), and the identity app build failed. They were rebuilt without preview
+  (`build-custom-hibernate-quarkus.sh --skip-sample --skip-verify`); preview jars saved in
+  `~/m2-backup-preview/m2-preview-libs.tar`. All new runs (id-1..4, vc-3..6, mid-1 in `~/e2e-runs/`) use the
+  non-preview libraries.
+- Extra boxes per request (value vs identity): Integer +4.6 (3.3-4.3 → 6.9-11.1), Boolean +0.8 (0 → 0.3-1.0),
+  Long +0.7 (≈ noise). Main cause: **C1 (and interpreter) reads of flattened `Integer`/`Boolean` fields** (Hibernate
+  `Limit`, `FetchOptions`, `Size`, `QueryOptionsImpl`; OTel `AddressAndPort.port`) allocate a box per `getfield`.
+  Identity loads the reference. This happens during the warm-up phase in C1 code, before C2 code is installed (C2 arrives at
+  the same time in both variants).
+- C2 Long sites (OTel x3, Micrometer lambda) allocate in identity too: moved, not extra. store_buf: moved, except
+  cached values (ids 1..10 in `BigIntJdbcType$2.doExtract`, `Integer.valueOf(-1)` in `getHintedLockTimeout`).
+  The former "VM other" boxes are `Runtime1::buffer_value_args`.
+- Fewer in the value run: C2 Integers (2.7/req in identity → 0).
+- Probe: `@c1_site` and the buffer_value_args/load_flat_array entry points added. **Do not use `ustack` in the probe**:
+  three VM resets in a row coincided with it. Run series detached via `systemd-run --user -p Type=forking tmux ...`
+  with `~/e2e-runs/env.sh` sourced (see the report, section 5).
+- Next steps: report section 6 (steady-state window, buffer_value_args callee, C1 flat-field read improvement).

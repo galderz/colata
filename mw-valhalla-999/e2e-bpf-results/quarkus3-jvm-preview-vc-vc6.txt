@@ -1,0 +1,238 @@
+Instance allocations by HotSpot entry point (exact counts with -XX:-UseTLAB)
+  C2  OptoRuntime::new_instance_C                         304836022   91.4%
+  C1  Runtime1::new_instance                               25761919    7.7%
+  INT InterpreterRuntime::_new                              2390375    0.7%
+  ANY SharedRuntime::store_value_type_fields_to_buf          269411    0.1%
+  C1  Runtime1::buffer_value_args                            254825    0.1%
+  INT InterpreterRuntime::read_flat_field                     20920    0.0%
+  VM  other runtime path                                      10301    0.0%
+  C2  Deoptimization::realloc_objects                            13    0.0%
+  total                                                   333543786
+  (19 allocations in the first 500 ms after attaching were not counted)
+
+Boxed primitive classes: allocations by entry point
+  java.lang.Integer             2006248    0.6% of all
+      C2  OptoRuntime::new_instance_C                                71    0.0%
+      C1  Runtime1::new_instance                                1548788   77.2%
+      ANY SharedRuntime::store_value_type_fields_to_buf          266830   13.3%
+      C1  Runtime1::buffer_value_args                            170311    8.5%
+      INT InterpreterRuntime::read_flat_field                     20197    1.0%
+      VM  other runtime path                                         51    0.0%
+  java.lang.Long                1093471    0.3% of all
+      C2  OptoRuntime::new_instance_C                            732627   67.0%
+      C1  Runtime1::new_instance                                 273788   25.0%
+      ANY SharedRuntime::store_value_type_fields_to_buf            2555    0.2%
+      C1  Runtime1::buffer_value_args                             84499    7.7%
+      VM  other runtime path                                          2    0.0%
+  java.lang.Boolean              128506    0.0% of all
+      C1  Runtime1::new_instance                                 127906   99.5%
+      INT InterpreterRuntime::read_flat_field                       600    0.5%
+  java.lang.Byte                    405    0.0% of all
+      C1  Runtime1::new_instance                                    405  100.0%
+  java.lang.Double                  191    0.0% of all
+      C1  Runtime1::new_instance                                     50   26.2%
+      INT InterpreterRuntime::_new                                  141   73.8%
+
+C2 allocation sites of boxed classes (OptoRuntime::new_instance_C), % of that class's C2 allocations
+  java.lang.Long               359641   49.1%  in  void io.opentelemetry.instrumentation.api.semconv.network.internal.InternalServerAttributesExtractor.onStart(io.opentelemetry.api.common.AttributesBuilder, java.lang.Object)
+  java.lang.Long               145158   19.8%  in  void io.quarkus.opentelemetry.runtime.tracing.instrumentation.vertx.HttpInstrumenterVertxTracer$AdditionalServerAttributesExtractor.onEnd(io.opentelemetry.api.common.AttributesBuilder, io.opentelemetry.context.Context, java.lang.Object, java.lang.Object, java.lang.Throwable)
+  java.lang.Long               144594   19.7%  in  void io.opentelemetry.instrumentation.api.semconv.http.HttpServerAttributesExtractor.onEnd(io.opentelemetry.api.common.AttributesBuilder, io.opentelemetry.context.Context, java.lang.Object, java.lang.Object, java.lang.Throwable)
+  java.lang.Long                64957    8.9%  in  java.lang.Object io.quarkus.micrometer.runtime.export.exemplars.NoopOpenTelemetryExemplarContextUnwrapper.executeInContext(java.util.function.Function, java.lang.Object, io.vertx.core.Context)
+  java.lang.Long                18265    2.5%  in  java.lang.Object io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda/0x0000000061651800.apply(java.lang.Object)
+  java.lang.Integer                66   77.6%  in  void java.util.zip.ZipFile$Source.initCEN(int, java.util.zip.ZipCoder)
+  java.lang.Integer                10   11.8%  in  0x0 (unresolved: code no longer in the code cache?)
+  java.lang.Long                    5    0.0%  in  0x0 (unresolved: code no longer in the code cache?)
+  java.lang.Integer                 2    2.4%  in  java.lang.String org.hibernate.type.descriptor.sql.internal.DdlTypeImpl.getTypeName(org.hibernate.engine.jdbc.Size, org.hibernate.type.Type, org.hibernate.type.descriptor.sql.spi.DdlTypeRegistry)
+  java.lang.Integer                 2    2.4%  in  char org.postgresql.jdbc.TypeInfoCache.getArrayDelimiter(int)
+  java.lang.Long                    1    0.0%  in  java.lang.Long java.lang.Long.valueOf(long)
+  java.lang.Long                    1    0.0%  in  java.lang.Object org.hibernate.internal.SessionImpl.instantiate(org.hibernate.persister.entity.EntityPersister, java.lang.Object)
+  java.lang.Long                    1    0.0%  in  org.acme.dto.FruitDTO org.acme.mapping.FruitMapper.map(org.acme.domain.Fruit)
+  java.lang.Integer                 1    1.2%  in  boolean org.hibernate.loader.ast.spi.Loadable.isAffectedByBatchSize(org.hibernate.engine.spi.LoadQueryInfluencers)
+  java.lang.Long                    1    0.0%  in  java.lang.String java.math.BigDecimal.layoutChars(boolean)
+  java.lang.Integer                 1    1.2%  in  void io.opentelemetry.instrumentation.api.semconv.network.internal.InternalServerAttributesExtractor.onStart(io.opentelemetry.api.common.AttributesBuilder, java.lang.Object)
+  java.lang.Integer                 1    1.2%  in  0x5f1c1801 (unresolved: code no longer in the code cache?)
+  java.lang.Integer                 1    1.2%  in  void org.hibernate.sql.results.graph.entity.internal.EntityInitializerImpl.resolveKey(org.hibernate.sql.results.graph.entity.internal.EntityInitializerImpl$EntityInitializerData, boolean)
+  java.lang.Integer                 1    1.2%  in  0x8b4cffffd8bce800 (unresolved: code no longer in the code cache?)
+
+Callers of SharedRuntime::store_value_type_fields_to_buf for boxed classes (Interpreter or compiled method)
+  java.lang.Integer             90315   33.9%  in  Interpreter
+  java.lang.Integer             59165   22.2%  in  java.lang.Integer io.quarkus.opentelemetry.runtime.tracing.instrumentation.vertx.HttpInstrumenterVertxTracer$ServerAttributesExtractor.getHttpResponseStatusCode(java.lang.Object, java.lang.Object, java.lang.Throwable)
+  java.lang.Integer             52611   19.7%  in  java.lang.Object org.hibernate.internal.AbstractSharedSessionContract$$Lambda/0x00000000611e9400.apply(java.lang.Object)
+  java.lang.Integer             38646   14.5%  in  void io.opentelemetry.instrumentation.api.semconv.http.HttpServerAddressAndPortExtractor.extract(io.opentelemetry.instrumentation.api.semconv.network.internal.AddressAndPortExtractor$AddressPortSink, java.lang.Object)
+  java.lang.Integer             25625    9.6%  in  void io.opentelemetry.instrumentation.api.semconv.http.HttpCommonAttributesExtractor.onEnd(io.opentelemetry.api.common.AttributesBuilder, io.opentelemetry.context.Context, java.lang.Object, java.lang.Object, java.lang.Throwable)
+  java.lang.Long                 1404   55.0%  in  javax.management.openmbean.CompositeData sun.management.MemoryUsageCompositeData.getCompositeData()
+  java.lang.Long                  881   34.5%  in  Interpreter
+  java.lang.Integer               305    0.1%  in  java.lang.Integer io.quarkus.opentelemetry.runtime.tracing.instrumentation.vertx.HttpInstrumenterVertxTracer$ServerAttributesExtractor.getNetworkPeerPort(java.lang.Object, java.lang.Object)
+  java.lang.Long                  175    6.9%  in  void io.vertx.core.impl.VertxImpl$InternalTimerHandler.handle(java.lang.Void)
+  java.lang.Long                   92    3.6%  in  long io.vertx.core.impl.VertxImpl.scheduleTimeout(io.vertx.core.internal.ContextInternal, boolean, long, long, java.util.concurrent.TimeUnit, boolean, io.vertx.core.Handler)
+
+C1 allocation sites of boxed classes (Runtime1::new_instance), % of that class's C1 allocations
+  java.lang.Long               273785  100.0%  in  java.lang.Long java.lang.Long.valueOf(long)
+  java.lang.Integer            172799   10.2%  in  java.lang.String org.hibernate.type.descriptor.sql.internal.DdlTypeImpl.getTypeName(org.hibernate.engine.jdbc.Size, org.hibernate.type.Type, org.hibernate.type.descriptor.sql.spi.DdlTypeRegistry)
+  java.lang.Integer            163230    9.6%  in  boolean org.hibernate.engine.spi.LoadQueryInfluencers.effectivelyBatchLoadable(org.hibernate.persister.collection.CollectionPersister)
+  java.lang.Integer            161129    9.5%  in  boolean org.hibernate.sql.exec.internal.JdbcOperationQuerySelect.isCompatibleWith(org.hibernate.sql.exec.spi.JdbcParameterBindings, org.hibernate.query.spi.QueryOptions)
+  java.lang.Integer            101604    6.0%  in  org.hibernate.sql.results.jdbc.internal.JdbcSelectSqlFinalizer$FinalizedResult org.hibernate.sql.results.jdbc.internal.JdbcSelectSqlFinalizer.finalizeSql(org.hibernate.sql.exec.spi.JdbcSelect, org.hibernate.sql.exec.spi.JdbcParameterBindings, org.hibernate.sql.exec.spi.ExecutionContext)
+  java.lang.Integer             88588    5.2%  in  void io.micrometer.core.instrument.distribution.DistributionStatisticConfig$Builder.validate(io.micrometer.core.instrument.distribution.DistributionStatisticConfig)
+  java.lang.Integer             87952    5.2%  in  int org.postgresql.jdbc.TypeInfoCache.getPGArrayElement(int)
+  java.lang.Integer             86326    5.1%  in  char org.postgresql.jdbc.TypeInfoCache.getArrayDelimiter(int)
+  java.lang.Integer             85406    5.0%  in  boolean org.hibernate.sql.results.graph.entity.internal.AbstractBatchEntitySelectFetchInitializer$AbstractBatchEntitySelectFetchInitializerData.isBatchDisabled(org.hibernate.sql.results.graph.entity.internal.AbstractBatchEntitySelectFetchInitializer, org.hibernate.sql.results.jdbc.spi.RowProcessingState)
+  java.lang.Integer             79792    4.7%  in  org.hibernate.query.spi.QueryOptions org.hibernate.query.internal.SqlOmittingQueryOptions.omitSqlQueryOptions(org.hibernate.query.spi.QueryOptions, boolean, boolean)
+  java.lang.Integer             77770    4.6%  in  boolean org.hibernate.query.spi.QueryOptions.hasLimit()
+  java.lang.Integer             66153    3.9%  in  void io.opentelemetry.instrumentation.api.semconv.network.internal.InternalServerAttributesExtractor.onStart(io.opentelemetry.api.common.AttributesBuilder, java.lang.Object)
+  java.lang.Integer             61126    3.6%  in  void org.hibernate.resource.jdbc.internal.LogicalConnectionLogging_$logger.initiatingConnectionReleaseAfterTransaction(int)
+  java.lang.Integer             54205    3.2%  in  int org.hibernate.sql.results.jdbc.internal.JdbcValuesResultSetImpl.determineResultCountEstimate(org.hibernate.sql.results.jdbc.internal.ResultSetAccess, org.hibernate.query.spi.QueryOptions, org.hibernate.sql.exec.spi.ExecutionContext)
+  java.lang.Boolean             53990   42.2%  in  java.lang.Boolean org.hibernate.query.internal.QueryOptionsImpl.isResultCachingEnabled()
+  java.lang.Integer             53737    3.2%  in  int org.hibernate.sql.results.jdbc.internal.DeferredResultSetAccess.getResultCountEstimate()
+  java.lang.Integer             50488    3.0%  in  boolean org.hibernate.loader.ast.spi.Loadable.isAffectedByBatchSize(org.hibernate.engine.spi.LoadQueryInfluencers)
+  java.lang.Integer             42940    2.5%  in  java.util.List org.hibernate.query.sqm.internal.ConcreteSqmSelectQueryPlan.performList(org.hibernate.query.spi.DomainQueryExecutionContext)
+  java.lang.Integer             42420    2.5%  in  java.lang.Integer io.opentelemetry.instrumentation.jdbc.internal.JdbcAttributesGetter.getServerPort(java.lang.Object)
+  java.lang.Integer             39551    2.3%  in  java.lang.Integer org.hibernate.engine.creation.internal.options.CommonOptions.getJdbcBatchSize()
+
+Boxed classes: sites with inlined frames (debug info at the pc, from SA): tier, nmethod address,
+  frames from the compilation unit down to the allocating frame (Class.method@bci:line)
+  java.lang.Long         359641  49.1%  C2  OptoRuntime::new_instance_C  C24 0x00007f6e1c322008
+        at io.opentelemetry.instrumentation.api.semconv.network.internal.InternalServerAttributesExtractor.onStart@64:33 > io.opentelemetry.instrumentation.api.instrumenter.UnsafeAttributes.put@7:69 > java.util.HashMap.put@9:644 > java.util.HashMap.putVal@29:662
+  java.lang.Long         145158  19.8%  C2  OptoRuntime::new_instance_C  C24 0x00007f6e1c504f08
+        at io.quarkus.opentelemetry.runtime.tracing.instrumentation.vertx.HttpInstrumenterVertxTracer$AdditionalServerAttributesExtractor.onEnd@14:310 > io.quarkus.opentelemetry.runtime.tracing.instrumentation.vertx.HttpInstrumenterVertxTracer$AdditionalServerAttributesExtractor.onEnd@42:336 > io.opentelemetry.instrumentation.api.instrumenter.UnsafeAttributes.put@7:69 > java.util.HashMap.put@9:644 > java.util.HashMap.putVal@29:662
+  java.lang.Long         144594  19.7%  C2  OptoRuntime::new_instance_C  C24 0x00007f6e1c50d308
+        at io.opentelemetry.instrumentation.api.semconv.http.HttpServerAttributesExtractor.onEnd@8:95 > io.opentelemetry.instrumentation.api.semconv.http.HttpCommonAttributesExtractor.onEnd@50:96 > io.opentelemetry.instrumentation.api.instrumenter.UnsafeAttributes.put@7:69 > java.util.HashMap.put@9:644 > java.util.HashMap.putVal@19:661
+  java.lang.Long          64957   8.9%  C2  OptoRuntime::new_instance_C  C24 0x00007f6e1c601708
+        at io.quarkus.micrometer.runtime.export.exemplars.NoopOpenTelemetryExemplarContextUnwrapper.executeInContext@2:14 > io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda+0x0000000061651800.apply@14
+  java.lang.Long          18265   2.5%  C2  OptoRuntime::new_instance_C  C24 0x00007f6e1c504688
+        at io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda+0x0000000061651800.apply@14
+  java.lang.Integer          66  77.6%  C2  OptoRuntime::new_instance_C  C24 0x00007f6e1c0d4d88
+        at java.util.zip.ZipFile$Source.initCEN@517:1816
+  java.lang.Integer          12  14.1%  C2  OptoRuntime::new_instance_C  - -
+        at (not in the code cache)
+  java.lang.Long              5   0.0%  C2  OptoRuntime::new_instance_C  - -
+        at (not in the code cache)
+  java.lang.Integer           2   2.4%  C2  OptoRuntime::new_instance_C  C13 0x00007f6e14cff088
+        at org.hibernate.type.descriptor.sql.internal.DdlTypeImpl.getTypeName@10:120 > org.hibernate.engine.jdbc.Size.getScale@1:60
+  java.lang.Integer           2   2.4%  C2  OptoRuntime::new_instance_C  C13 0x00007f6e14cf9888
+        at org.postgresql.jdbc.TypeInfoCache.getArrayDelimiter@30:643 > java.lang.Integer.valueOf@23:1027
+  java.lang.Long              1   0.0%  C2  OptoRuntime::new_instance_C  C13 0x00007f6e146ebf08
+        at java.lang.Long.valueOf@31:998
+  java.lang.Long              1   0.0%  C2  OptoRuntime::new_instance_C  C24 0x00007f6e1c146a08
+        at org.hibernate.internal.SessionImpl.instantiate@28:1594 > org.hibernate.persister.entity.AbstractEntityPersister.instantiate@9:5375 > org.hibernate.metamodel.internal.EntityInstantiatorPojoOptimized.instantiate@9:28 > io.quarkus.hibernate.accessor.runtime.QuarkusHibernateAccessorInstantiatorImpl.create@106 > org.acme.domain.StoreFruitPrice.$$__hibernateAccessor_create@41
+  java.lang.Long              1   0.0%  C2  OptoRuntime::new_instance_C  C24 0x00007f6e1c28fb88
+        at org.acme.mapping.FruitMapper.map@16:18 > java.util.Collection.stream@1:748 > java.util.List.spliterator@19:782 > java.util.Spliterators.spliterator@0:408
+  java.lang.Integer           1   1.2%  C2  OptoRuntime::new_instance_C  C12 0x00007f6e14c02d88
+        at org.hibernate.loader.ast.spi.Loadable.isAffectedByBatchSize@1:52 > org.hibernate.engine.spi.LoadQueryInfluencers.hasBatchSizeOverride@4:360 > org.hibernate.engine.spi.FetchOptions.hasBatchSize@1:104
+  java.lang.Long              1   0.0%  C2  OptoRuntime::new_instance_C  C24 0x00007f6e1c25f688
+        at java.math.BigDecimal.layoutChars@121:4239 > java.lang.System$1.uncheckedNewStringWithLatin1Bytes@1:2166 > java.lang.String.newStringWithLatin1Bytes@16:803
+  java.lang.Integer           1   1.2%  C2  OptoRuntime::new_instance_C  C12 0x00007f6e14b43388
+        at io.opentelemetry.instrumentation.api.semconv.network.internal.InternalServerAttributesExtractor.onStart@33:32
+  java.lang.Integer           1   1.2%  C2  OptoRuntime::new_instance_C  C24 0x00007f6e1c137e88
+        at org.hibernate.sql.results.graph.entity.internal.EntityInitializerImpl.resolveKey@366:679 > org.hibernate.sql.results.graph.entity.internal.EntityInitializerImpl.resolveInstance@110:1284 > org.hibernate.engine.internal.StatefulPersistenceContext.claimEntityHolderIfPossible@28:397 > java.util.HashMap.putIfAbsent@9:1178 > java.util.HashMap.putVal@56:663 > java.util.HashMap.newNode@0:1935
+  java.lang.Long         273785 100.0%  C1  Runtime1::new_instance  C13 0x00007f6e146ebf08
+        at java.lang.Long.valueOf@31:998
+  java.lang.Integer      163230   9.6%  C1  Runtime1::new_instance  C12 0x00007f6e14a5d508
+        at org.hibernate.engine.spi.LoadQueryInfluencers.effectivelyBatchLoadable@4:414 > org.hibernate.engine.spi.FetchOptions.batchSize@1:22
+  java.lang.Integer       88588   5.2%  C1  Runtime1::new_instance  C13 0x00007f6e14ca3388
+        at io.micrometer.core.instrument.distribution.DistributionStatisticConfig$Builder.validate@4:446 > io.micrometer.core.instrument.distribution.DistributionStatisticConfig.access$700@1:38
+  java.lang.Integer       87952   5.2%  C1  Runtime1::new_instance  C13 0x00007f6e14cefb88
+        at org.postgresql.jdbc.TypeInfoCache.getPGArrayElement@29:692 > java.lang.Integer.valueOf@23:1027
+  java.lang.Integer       86401   5.1%  C1  Runtime1::new_instance  C13 0x00007f6e14cff088
+        at org.hibernate.type.descriptor.sql.internal.DdlTypeImpl.getTypeName@6:120 > org.hibernate.engine.jdbc.Size.getPrecision@1:56
+  java.lang.Integer       86398   5.1%  C1  Runtime1::new_instance  C13 0x00007f6e14cff088
+        at org.hibernate.type.descriptor.sql.internal.DdlTypeImpl.getTypeName@10:120 > org.hibernate.engine.jdbc.Size.getScale@1:60
+  java.lang.Integer       86326   5.1%  C1  Runtime1::new_instance  C13 0x00007f6e14cf9888
+        at org.postgresql.jdbc.TypeInfoCache.getArrayDelimiter@30:643 > java.lang.Integer.valueOf@23:1027
+  java.lang.Integer       85406   5.0%  C1  Runtime1::new_instance  C13 0x00007f6e14d76988
+        at org.hibernate.sql.results.graph.entity.internal.AbstractBatchEntitySelectFetchInitializer$AbstractBatchEntitySelectFetchInitializerData.isBatchDisabled@24:57 > org.hibernate.engine.spi.FetchOptions.batchSize@1:22
+  java.lang.Integer       66153   3.9%  C1  Runtime1::new_instance  C12 0x00007f6e14b43388
+        at io.opentelemetry.instrumentation.api.semconv.network.internal.InternalServerAttributesExtractor.onStart@33:32
+  java.lang.Integer       61126   3.6%  C1  Runtime1::new_instance  C12 0x00007f6e14bebf88
+        at org.hibernate.resource.jdbc.internal.LogicalConnectionLogging_$logger.initiatingConnectionReleaseAfterTransaction@16:129 > java.lang.Integer.valueOf@23:1027
+  java.lang.Integer       54205   3.2%  C1  Runtime1::new_instance  C12 0x00007f6e14c09c88
+        at org.hibernate.sql.results.jdbc.internal.JdbcValuesResultSetImpl.determineResultCountEstimate@15:107 > org.hibernate.query.spi.Limit.getMaxRows@1:57
+  java.lang.Boolean       53990  42.2%  C1  Runtime1::new_instance  C12 0x00007f6e14ba9e08
+        at org.hibernate.query.internal.QueryOptionsImpl.isResultCachingEnabled@1:239
+  java.lang.Integer       53737   3.2%  C1  Runtime1::new_instance  C12 0x00007f6e14c1af08
+        at org.hibernate.sql.results.jdbc.internal.DeferredResultSetAccess.getResultCountEstimate@11:249 > org.hibernate.query.spi.Limit.getMaxRows@1:57
+  java.lang.Integer       50802   3.0%  C1  Runtime1::new_instance  C12 0x00007f6e14bffd88
+        at org.hibernate.sql.results.jdbc.internal.JdbcSelectSqlFinalizer.finalizeSql@131:79 > org.hibernate.query.spi.Limit.getMaxRows@1:57
+  java.lang.Integer       50802   3.0%  C1  Runtime1::new_instance  C12 0x00007f6e14bffd88
+        at org.hibernate.sql.results.jdbc.internal.JdbcSelectSqlFinalizer.finalizeSql@126:78 > org.hibernate.query.spi.Limit.getFirstRow@1:42
+  java.lang.Integer       50488   3.0%  C1  Runtime1::new_instance  C12 0x00007f6e14c02d88
+        at org.hibernate.loader.ast.spi.Loadable.isAffectedByBatchSize@1:52 > org.hibernate.engine.spi.LoadQueryInfluencers.hasBatchSizeOverride@4:360 > org.hibernate.engine.spi.FetchOptions.hasBatchSize@1:104
+  java.lang.Integer       42940   2.5%  C1  Runtime1::new_instance  C12 0x00007f6e14e1e688
+        at org.hibernate.query.sqm.internal.ConcreteSqmSelectQueryPlan.performList@11:429 > org.hibernate.query.spi.Limit.getMaxRowsJpa@1:63
+  java.lang.Integer       42420   2.5%  C1  Runtime1::new_instance  C12 0x00007f6e14bca988
+        at io.opentelemetry.instrumentation.jdbc.internal.JdbcAttributesGetter.getServerPort@5:24 > io.opentelemetry.instrumentation.jdbc.internal.JdbcAttributesGetter.getServerPort@12:125 > io.opentelemetry.instrumentation.jdbc.internal.dbinfo.AutoValue_DbInfo.getLegacyServerPort@1:113
+  java.lang.Integer       40283   2.4%  C1  Runtime1::new_instance  C12 0x00007f6e14e00208
+        at org.hibernate.sql.exec.internal.JdbcOperationQuerySelect.isCompatibleWith@245:223 > org.hibernate.query.spi.Limit.isEmpty@1:33
+  java.lang.Integer       40283   2.4%  C1  Runtime1::new_instance  C12 0x00007f6e14e00208
+        at org.hibernate.sql.exec.internal.JdbcOperationQuerySelect.isCompatibleWith@245:223 > org.hibernate.query.spi.Limit.isEmpty@8:33
+  java.lang.Integer       90315  33.9%  ANY store_value_type_fields_to_buf, caller  - -
+        at Interpreter
+  java.lang.Integer       59165  22.2%  ANY store_value_type_fields_to_buf, caller  C12 0x00007f6e14c46f88
+        at io.quarkus.opentelemetry.runtime.tracing.instrumentation.vertx.HttpInstrumenterVertxTracer$ServerAttributesExtractor.getHttpResponseStatusCode@10:230 > io.quarkus.opentelemetry.runtime.tracing.instrumentation.vertx.HttpInstrumenterVertxTracer$ServerAttributesExtractor.getHttpResponseStatusCode@10:301
+  java.lang.Integer       52611  19.7%  ANY store_value_type_fields_to_buf, caller  C12 0x00007f6e14c0c488
+        at org.hibernate.internal.AbstractSharedSessionContract$$Lambda+0x00000000611e9400.apply@1 > org.hibernate.internal.AbstractSharedSessionContract.lambda$getHintedLockTimeout$0@1:1182
+  java.lang.Integer       38646  14.5%  ANY store_value_type_fields_to_buf, caller  C12 0x00007f6e14d80e88
+        at io.opentelemetry.instrumentation.api.semconv.http.HttpServerAddressAndPortExtractor.extract@125:39 > io.quarkus.opentelemetry.runtime.tracing.instrumentation.vertx.HttpInstrumenterVertxTracer$ServerAttributesExtractor.getNetworkPeerPort@9:230 > io.quarkus.opentelemetry.runtime.tracing.instrumentation.vertx.HttpInstrumenterVertxTracer$ServerAttributesExtractor.getNetworkPeerPort@25:251
+  java.lang.Integer       25625   9.6%  ANY store_value_type_fields_to_buf, caller  C12 0x00007f6e14e3e108
+        at io.opentelemetry.instrumentation.api.semconv.http.HttpCommonAttributesExtractor.onEnd@17:94
+  java.lang.Long            881  34.5%  ANY store_value_type_fields_to_buf, caller  - -
+        at Interpreter
+  java.lang.Long            351  13.8%  ANY store_value_type_fields_to_buf, caller  C13 0x00007f6e15027608
+        at sun.management.MemoryUsageCompositeData.getCompositeData@52:63
+  java.lang.Long            351  13.8%  ANY store_value_type_fields_to_buf, caller  C13 0x00007f6e15027608
+        at sun.management.MemoryUsageCompositeData.getCompositeData@39:62
+  java.lang.Long            351  13.8%  ANY store_value_type_fields_to_buf, caller  C13 0x00007f6e15027608
+        at sun.management.MemoryUsageCompositeData.getCompositeData@26:61
+  java.lang.Long            351  13.8%  ANY store_value_type_fields_to_buf, caller  C13 0x00007f6e15027608
+        at sun.management.MemoryUsageCompositeData.getCompositeData@13:60
+  java.lang.Integer         305   0.1%  ANY store_value_type_fields_to_buf, caller  C13 0x00007f6e14d62588
+        at io.quarkus.opentelemetry.runtime.tracing.instrumentation.vertx.HttpInstrumenterVertxTracer$ServerAttributesExtractor.getNetworkPeerPort@9:230 > io.quarkus.opentelemetry.runtime.tracing.instrumentation.vertx.HttpInstrumenterVertxTracer$ServerAttributesExtractor.getNetworkPeerPort@25:251
+  java.lang.Long             92   3.6%  ANY store_value_type_fields_to_buf, caller  C13 0x00007f6e15091888
+        at io.vertx.core.impl.VertxImpl.scheduleTimeout@66:692
+  java.lang.Long             88   3.4%  ANY store_value_type_fields_to_buf, caller  C13 0x00007f6e15093488
+        at io.vertx.core.impl.VertxImpl$InternalTimerHandler.handle@51:1040
+  java.lang.Long             87   3.4%  ANY store_value_type_fields_to_buf, caller  C13 0x00007f6e15093488
+        at io.vertx.core.impl.VertxImpl$InternalTimerHandler.handle@68:1042
+
+Top (entry point, class)
+  C2  OptoRuntime::new_instance_C                    java.util.HashMap$Node                                 19699238
+  C2  OptoRuntime::new_instance_C                    org.hibernate.engine.spi.EntityKey                     18626535
+  C2  OptoRuntime::new_instance_C                    java.lang.String                                       15324197
+  C2  OptoRuntime::new_instance_C                    java.util.ArrayList                                    12717106
+  C2  OptoRuntime::new_instance_C                    java.util.concurrent.ConcurrentHashMap$Node            11781255
+  C2  OptoRuntime::new_instance_C                    org.hibernate.engine.internal.EntityEntryImpl          11603728
+  C2  OptoRuntime::new_instance_C                    org.hibernate.engine.spi.CollectionKey                 11194355
+  C2  OptoRuntime::new_instance_C                    org.hibernate.bytecode.enhance.spi.interceptor.LazyAttributeLoadingInterceptor     10444738
+  C2  OptoRuntime::new_instance_C                    org.postgresql.core.Tuple                               8810558
+  C2  OptoRuntime::new_instance_C                    org.hibernate.engine.internal.StatefulPersistenceContext$EntityHolderImpl      8311552
+  C2  OptoRuntime::new_instance_C                    org.acme.domain.StoreFruitPrice                         6914243
+  C2  OptoRuntime::new_instance_C                    java.math.BigDecimal                                    6913106
+  C2  OptoRuntime::new_instance_C                    org.acme.dto.AddressDTO                                 6873140
+  C2  OptoRuntime::new_instance_C                    org.acme.dto.StoreDTO                                   6871193
+  C2  OptoRuntime::new_instance_C                    java.math.BigInteger                                    6848364
+  C2  OptoRuntime::new_instance_C                    org.acme.domain.StoreFruitPriceId                       6555731
+  C2  OptoRuntime::new_instance_C                    org.hibernate.sql.results.graph.entity.internal.BatchEntitySelectFetchInitializer$ParentInfo      5677001
+  C2  OptoRuntime::new_instance_C                    org.acme.dto.StoreFruitPriceDTO                         4811770
+  C2  OptoRuntime::new_instance_C                    java.util.LinkedHashMap$Entry                           4085129
+  C2  OptoRuntime::new_instance_C                    java.util.HashMap                                       3587462
+
+Top C2 allocation sites, all classes (OptoRuntime::new_instance_C)
+  org.acme.dto.StoreDTO       4710391   99.9%  in  java.lang.Object org.acme.mapping.FruitMapper$$Lambda/0x00000000615f3400.apply(java.lang.Object)
+  java.util.concurrent.ConcurrentHashMap$Node      4497023  100.0%  in  java.lang.Object java.util.concurrent.ConcurrentHashMap.putVal(java.lang.Object, java.lang.Object, boolean)
+  java.lang.String            3947019   41.5%  in  java.lang.String java.math.BigDecimal.layoutChars(boolean)
+  org.postgresql.core.Tuple      3939841   81.3%  in  void org.postgresql.core.v3.QueryExecutorImpl.processResults(org.postgresql.core.ResultHandler, int, boolean)
+  org.acme.dto.StoreFruitPriceDTO      3284688  100.0%  in  java.lang.Object org.acme.mapping.FruitMapper$$Lambda/0x00000000615f3400.apply(java.lang.Object)
+  org.hibernate.bytecode.enhance.spi.interceptor.LazyAttributeLoadingInterceptor      3217446   77.7%  in  java.lang.Object org.hibernate.internal.SessionImpl.instantiate(org.hibernate.persister.entity.EntityPersister, java.lang.Object)
+  org.hibernate.engine.spi.EntityKey      3063621   40.7%  in  void org.hibernate.sql.results.graph.entity.internal.EntityInitializerImpl.resolveKey(org.hibernate.sql.results.graph.entity.internal.EntityInitializerImpl$EntityInitializerData, boolean)
+  org.hibernate.engine.spi.CollectionKey      2720497   42.1%  in  void org.hibernate.sql.results.graph.collection.internal.AbstractCollectionInitializer.resolveCollectionKey(org.hibernate.sql.results.graph.collection.internal.AbstractCollectionInitializer$CollectionInitializerData, boolean)
+  java.util.ArrayList         2718750   25.6%  in  void org.hibernate.sql.results.jdbc.internal.JdbcValuesSourceProcessingStateStandardImpl.finishLoadingCollections()
+  java.math.BigInteger        2633928   85.2%  in  java.lang.Number org.postgresql.util.ByteConverter.numeric(byte[], int, int)
+  java.util.HashMap$Node      2435499   17.3%  in  void org.hibernate.sql.results.graph.entity.internal.EntityInitializerImpl.resolveKey(org.hibernate.sql.results.graph.entity.internal.EntityInitializerImpl$EntityInitializerData, boolean)
+  org.acme.domain.StoreFruitPrice      2230752  100.0%  in  java.lang.Object org.hibernate.internal.SessionImpl.instantiate(org.hibernate.persister.entity.EntityPersister, java.lang.Object)
+  org.acme.dto.AddressDTO      2223459   99.7%  in  java.lang.Object org.acme.mapping.FruitMapper$$Lambda/0x00000000615f3400.apply(java.lang.Object)
+  org.hibernate.engine.internal.StatefulPersistenceContext$EntityHolderImpl      2162563   64.5%  in  java.lang.Object org.hibernate.sql.results.graph.entity.internal.EntityInitializerImpl.resolveEntityInstance2(org.hibernate.sql.results.graph.entity.internal.EntityInitializerImpl$EntityInitializerData)
+  tools.jackson.databind.type.TypeBindings$AsKey      2107258  100.0%  in  tools.jackson.databind.JavaType tools.jackson.databind.type.TypeFactory._fromClass(tools.jackson.databind.type.ClassStack, java.lang.Class, tools.jackson.databind.type.TypeBindings)
+  java.util.HashMap$Node      2092322   14.9%  in  void io.opentelemetry.instrumentation.api.incubator.semconv.db.SqlClientAttributesExtractor.onStart(io.opentelemetry.api.common.AttributesBuilder, io.opentelemetry.context.Context, java.lang.Object)
+  org.hibernate.engine.spi.EntityKey      2034830   27.0%  in  void org.hibernate.sql.results.graph.entity.internal.EntityDelayedFetchInitializer.resolveInstance(org.hibernate.sql.results.graph.entity.internal.EntityDelayedFetchInitializer$EntityDelayedFetchInitializerData)
+  org.acme.domain.Address      1986495  100.0%  in  java.lang.Object java.lang.invoke.LambdaForm$MH/0x0000000061628c00.invoke(java.lang.Object, java.lang.Object, java.lang.Object, java.lang.Object)
+  org.hibernate.engine.spi.CollectionKey      1900362   29.4%  in  java.lang.Object org.hibernate.sql.results.graph.collection.internal.AbstractNonJoinCollectionInitializer$$Lambda/0x00000000615cb800.get()
+  org.acme.dto.FruitDTO       1894870  100.0%  in  org.acme.dto.FruitDTO org.acme.mapping.FruitMapper.map(org.acme.domain.Fruit)

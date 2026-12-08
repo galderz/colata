@@ -165,10 +165,9 @@ New items:
   method" / NodeCountInliningCutoff), or in Quarkus by not passing a value-returning method reference.
 
 
-1. **Identity baseline**: run without `--with-preview --with-vc` (same `--with-prof-bpf`) and diff
-   per (class, compilation unit) to tell *extra* boxes from moved ones (alloc-exp README section 3
-   does this with JFR `--baseline`). Not done yet. A `--baseline` option in `alloc-report.py` would help.
-2. Why are most `Integer` allocations in **C1** code (760k)? Methods stuck at tier 3 / deopt loops?
+1. **Identity baseline**: DONE in session 3 (`IDENTITY-VS-VALUE-ALLOC-CONTEXT.md` section 7,
+   `e2e-bpf-results/IDENTITY-VS-VALUE-ALLOCS.md`, tool `scripts/bpf/alloc-diff.py`).
+2. (Answered in session 3: C1 reads of flattened Integer/Boolean fields allocate a box per getfield.) Why are most `Integer` allocations in **C1** code (760k)? Methods stuck at tier 3 / deopt loops?
    Check with `-XX:+PrintCompilation` or JFR compilation events, and resolve C1 sites too (would need a
    C1 runtime stub frame-size like the C2 one; not implemented, only C2 and store_buf sites resolved).
 3. Map the C2 `Long` sites and store_buf C2 callers to bytecode (async-profiler `cstack=vmx` or
