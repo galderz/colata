@@ -1,0 +1,364 @@
+# VertxHttpServerMetrics$$Lambda/0x000000009b66f800::apply (sample::stop), run bpf-2 (209,329 requests)
+
+## Compilations and allocations recorded by bpf in each
+# (c2_site = OptoRuntime::new_instance_C called from this code; buf_site = store_value_type_fields_to_buf
+#  called on return into this code; scope = SA debug info at the pc)
+compile level installed  made not entrant           nmethod  allocations recorded at pcs in this nmethod
+10216   2     25.519s    46.872 (not used)          704 B   
+              25479  buf_site java.lang.Long   0x7f0934fb8af6  at io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda+0x000000009b66f800.apply@11
+11370   4     46.872s    133.761 (uncommon trap)    15600 B 
+             130586  c2_site  java.lang.Long   0x7f093c418d14  at io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda+0x000000009b66f800.apply@14
+                  1  c2_site  org.hibernate.sql.results.graph.entity.internal.BatchEntitySelectFetchInitializer$ParentInfo 0x7f093c418d14  at io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda+0x000000009b66f800.apply@14   <- garbled class name (known rare bpf issue)
+13254   3     133.811s   137.564 (not used)         864 B   
+               5887  buf_site java.lang.Long   0x7f093522d216  at io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda+0x000000009b66f800.apply@11
+13268   4     137.564s   -                          720 B   
+              38899  c2_site  java.lang.Long   0x7f093c7594c8  at io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda+0x000000009b66f800.apply@14
+                  1  c2_site  io.agroal.pool.wrapper.ResultSetWrapper 0x7f093c7594c8  at io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda+0x000000009b66f800.apply@14   <- garbled class name (known rare bpf issue)
+Longs from this lambda in compiled code: 200851 (0.96 per request)
+
+## Uncommon trap that invalidated compile 11370
+<uncommon_trap thread='26781' reason='unstable_if' action='reinterpret' compile_id='11370' compile_kind='jit' compiler='c2' level='4' state='intrinsic recompiled' stamp='133.761'>
+<jvms bci='23' method='io.micrometer.core.instrument.distribution.TimeWindowMax rotate ()V' unstable_if_traps='1'/>
+<jvms bci='1' method='io.micrometer.core.instrument.distribution.TimeWindowMax record (J)V'/>
+<jvms bci='10' method='io.micrometer.core.instrument.distribution.TimeWindowMax record (DLjava/util/concurrent/TimeUnit;)V'/>
+<jvms bci='61' method='io.opentelemetry.instrumentation.micrometer.v1_5.OpenTelemetryTimer recordNonNegative (JLjava/util/concurrent/TimeUnit;)V'/>
+<jvms bci='26' method='io.micrometer.core.instrument.AbstractTimer record (JLjava/util/concurrent/TimeUnit;)V'/>
+<jvms bci='37' method='io.micrometer.core.instrument.composite.CompositeTimer record (JLjava/util/concurrent/TimeUnit;)V'/>
+<jvms bci='20' method='io.micrometer.core.instrument.Timer$Sample stop (Lio/micrometer/core/instrument/Timer;)J'/>
+<jvms bci='8' method='io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda/0x000000009b66f800 apply (Ljava/lang/Object;)Ljava/lang/Object;'/>
+</uncommon_trap>
+
+## Timer$Sample::stop compilations (why 13268 does not inline it: InlineSmallCode = 2500)
+10325 2      io.micrometer.core.instrument.Timer$Sample::stop (27 bytes)(code size: 368)
+11393 4      io.micrometer.core.instrument.Timer$Sample::stop (27 bytes)(code size: 13760)
+  compile 10325 level 2 installed at 25.619s
+  compile 11393 level 4 installed at 49.800s
+
+## Full inlining trees of the two C2 compilations
+$ inline-path.py bpf-2/logc-i.txt 11370 '.'
+11370 4      io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda/0x000000009b66f800::apply (15 bytes)(code size: 14824)
+    @ 8 io.micrometer.core.instrument.Timer$Sample::stop succeed: inline (hot)
+      @ 4 io.micrometer.core.instrument.Clock::monotonicTime (0 bytes)
+        type profile io.micrometer.core.instrument.Clock -> io.micrometer.core.instrument.Clock$1 (100%)
+      @ 4 io.micrometer.core.instrument.Clock$1::monotonicTime succeed: inline (hot)
+        @ 0 java.lang.System::nanoTime (0 bytes) (intrinsic: _nanoTime)
+      @ 20 io.micrometer.core.instrument.composite.CompositeTimer::record succeed: inline (hot)
+        @ 1 io.micrometer.core.instrument.composite.AbstractCompositeMeter::getChildren succeed: inline (hot)
+          @ 4 java.util.IdentityHashMap::values succeed: inline (hot)
+            @ 14 java.util.IdentityHashMap$Values::<init> succeed: inline (hot)
+              @ 3 java.util.Objects::requireNonNull succeed: force inline by annotation
+              @ 11 java.util.AbstractCollection::<init> succeed: inline (hot)
+                @ 1 java.lang.Object::<init> succeed: inline (hot)
+        @ 4 java.lang.Iterable::iterator (0 bytes)
+          type profile java.lang.Iterable -> java.util.IdentityHashMap$Values (100%)
+        @ 4 java.util.IdentityHashMap$Values::iterator succeed: inline (hot)
+          @ 8 java.util.IdentityHashMap$ValueIterator::<init> succeed: inline (hot)
+            @ 2 java.util.Objects::requireNonNull succeed: force inline by annotation
+            @ 9 java.util.IdentityHashMap$IdentityHashMapIterator::<init> succeed: inline (hot)
+              @ 3 java.util.Objects::requireNonNull succeed: force inline by annotation
+              @ 11 java.lang.Object::<init> succeed: inline (hot)
+        @ 13 java.util.IdentityHashMap$IdentityHashMapIterator::hasNext succeed: inline (hot)
+        @ 23 java.util.IdentityHashMap$ValueIterator::next succeed: inline (hot)
+          @ 5 java.util.IdentityHashMap$IdentityHashMapIterator::nextIndex succeed: inline (hot)
+        @ 37 io.micrometer.core.instrument.AbstractTimer::record succeed: inline (hot)
+          @ 15 java.util.concurrent.TimeUnit::convert succeed: inline (hot)
+            @ 1 java.lang.Enum::ordinal succeed: accessor
+            @ 38 java.util.concurrent.TimeUnit::toNanos succeed: inline (hot)
+          @ 18 io.micrometer.core.instrument.distribution.Histogram::recordLong (0 bytes)
+            type profile io.micrometer.core.instrument.distribution.Histogram -> io.micrometer.core.instrument.distribution.NoopHistogram (100%)
+          @ 18 io.micrometer.core.instrument.distribution.NoopHistogram::recordLong succeed: inline (hot)
+          @ 26 io.opentelemetry.instrumentation.micrometer.v1_5.OpenTelemetryTimer::recordNonNegative succeed: inline (hot)
+            @ 9 java.util.concurrent.TimeUnit::toNanos succeed: inline (hot)
+            @ 21 io.micrometer.core.instrument.util.TimeUtils::nanosToUnit succeed: inline (hot)
+              @ 4 java.lang.Enum::ordinal succeed: accessor
+            @ 36 io.opentelemetry.api.metrics.DoubleHistogram::record (0 bytes)
+              type profile io.opentelemetry.api.metrics.DoubleHistogram -> io.opentelemetry.sdk.metrics.ExtendedSdkDoubleHistogram (100%)
+            @ 36 io.opentelemetry.sdk.metrics.SdkDoubleHistogram::record succeed: inline (hot)
+              @ 4 io.opentelemetry.sdk.metrics.AbstractInstrument::currentOrRootContext succeed: inline (hot)
+                @ 13 io.opentelemetry.context.Context::current succeed: inline (hot)
+                  @ 0 io.opentelemetry.context.ContextStorage::get succeed: inline (hot)
+                    @ 0 io.opentelemetry.context.LazyStorage::get succeed: inline (hot)
+                  @ 3 io.quarkus.opentelemetry.runtime.QuarkusContextStorage::current succeed: inline (hot)
+                    @ 0 io.quarkus.opentelemetry.runtime.QuarkusContextStorage::getVertxContext succeed: inline (hot)
+                      @ 0 io.vertx.core.Vertx::currentContext succeed: inline (hot)
+                        @ 0 java.lang.Thread::currentThread (0 bytes) (intrinsic: _currentThread)
+                        @ 3 io.vertx.core.impl.VertxImpl::currentContext succeed: inline (hot)
+                          @ 11 io.vertx.core.impl.VertxThread::context succeed: accessor
+                          @ 18 java.lang.ThreadLocal::get fail: low call site frequency
+                      @ 8 io.smallrye.common.vertx.VertxContext::isOnDuplicatedContext succeed: inline (hot)
+                        @ 0 io.vertx.core.Vertx::currentContext succeed: inline (hot)
+                          @ 0 java.lang.Thread::currentThread (0 bytes) (intrinsic: _currentThread)
+                          @ 3 io.vertx.core.impl.VertxImpl::currentContext succeed: inline (hot)
+                            @ 11 io.vertx.core.impl.VertxThread::context succeed: accessor
+                            @ 18 java.lang.ThreadLocal::get fail: low call site frequency
+                        @ 9 io.smallrye.common.vertx.VertxContext::isDuplicatedContext succeed: inline (hot)
+                          @ 6 io.smallrye.common.constraint.Assert::checkNotNullParam succeed: inline (hot)
+                            @ 3 io.smallrye.common.constraint.Assert::checkNotNullParamChecked succeed: inline (hot)
+                            @ 8 io.smallrye.common.constraint.Assert::checkNotNullParamChecked succeed: inline (hot)
+                          @ 14 io.vertx.core.internal.ContextInternal::isDuplicate (2 bytes)
+                            type profile io.vertx.core.internal.ContextInternal -> io.vertx.core.impl.DuplicatedContext (99%)
+                          @ 14 io.vertx.core.impl.DuplicatedContext::isDuplicate succeed: inline (hot)
+                          @ 14 io.vertx.core.internal.ContextInternal::isDuplicate succeed: inline (hot)
+                    @ 9 io.smallrye.common.vertx.VertxContext::localContextData succeed: inline (hot)
+                      @ 4 java.lang.invoke.Invokers$Holder::linkToTargetMethod succeed: force inline by annotation
+                        @ 4 java.lang.invoke.LambdaForm$Holder::constant_L succeed: force inline by annotation
+                      @ 9 io.vertx.core.Context::getLocal (12 bytes)
+                        type profile io.vertx.core.Context -> io.vertx.core.impl.DuplicatedContext (100%)
+                      @ 9 io.vertx.core.Context::getLocal succeed: inline (hot)
+                        @ 6 io.vertx.core.impl.ContextBase::getLocal succeed: inline (hot)
+                          @ 46 io.vertx.core.spi.context.storage.ConcurrentAccessMode::getOrCreate succeed: inline (hot)
+                            @ 5 java.lang.invoke.VarHandleGuards::guard_LI_L succeed: force inline by annotation
+                              @ 2 java.lang.invoke.VarHandle::checkAccessModeThenIsDirect succeed: force inline by annotation
+                              @ 42 java.lang.invoke.VarForm::getMemberName succeed: force inline by annotation
+                              @ 45 java.lang.invoke.ArrayVarHandle::getVolatile succeed: force inline by annotation
+                                @ 10 java.lang.Class::cast (27 bytes) (intrinsic: _Class_cast)
+                                @ 19 java.lang.Object::getClass (0 bytes) (intrinsic: _getClass)
+                                @ 26 jdk.internal.value.ValueClass::isFlatArray succeed: force inline by annotation
+                                  @ 1 java.util.Objects::requireNonNull succeed: force inline by annotation
+                                  @ 7 jdk.internal.value.ValueClass::isFlatArray0 (0 bytes) (intrinsic: _isFlatArray)
+                                @ 121 jdk.internal.util.Preconditions::checkIndex (18 bytes) (intrinsic: _Preconditions_checkIndex)
+                                @ 134 jdk.internal.misc.Unsafe::getReferenceVolatile (0 bytes) (intrinsic: _getReferenceVolatile)
+                              @ 56 java.lang.Class::cast (27 bytes) (intrinsic: _Class_cast)
+                            @ 19 io.smallrye.common.vertx.VertxContext$$Lambda/0x000000009af66400::get succeed: inline (hot)
+                              @ 4 java.util.concurrent.ConcurrentHashMap::<init> succeed: inline (hot)
+                                @ 1 java.util.AbstractMap::<init> succeed: inline (hot)
+                                  @ 1 java.lang.Object::<init> succeed: inline (hot)
+                            @ 47 java.lang.invoke.VarHandleGuards::guard_LILL_Z succeed: force inline by annotation
+                              @ 3 java.lang.invoke.VarHandle::checkAccessModeThenIsDirect succeed: force inline by annotation
+                              @ 49 java.lang.invoke.VarForm::getMemberName succeed: force inline by annotation
+                              @ 52 java.lang.invoke.ArrayVarHandle::compareAndSet succeed: force inline by annotation
+                                @ 12 java.lang.Class::cast (27 bytes) (intrinsic: _Class_cast)
+                                @ 21 java.lang.Object::getClass (0 bytes) (intrinsic: _getClass)
+                                @ 28 jdk.internal.value.ValueClass::isFlatArray succeed: force inline by annotation
+                                  @ 1 java.util.Objects::requireNonNull succeed: force inline by annotation
+                                  @ 7 jdk.internal.value.ValueClass::isFlatArray0 (0 bytes) (intrinsic: _isFlatArray)
+                                @ 141 jdk.internal.util.Preconditions::checkIndex (18 bytes) (intrinsic: _Preconditions_checkIndex)
+                                @ 165 java.lang.Class::cast (27 bytes) (intrinsic: _Class_cast)
+                                @ 174 java.lang.invoke.ArrayVarHandle::storeCheck succeed: force inline by annotation
+                                  @ 49 java.lang.Object::getClass (0 bytes) (intrinsic: _getClass)
+                                  @ 60 java.lang.Class::cast (27 bytes) (intrinsic: _Class_cast)
+                                @ 177 jdk.internal.misc.Unsafe::compareAndSetReference succeed: force inline by annotation
+                                  @ 5 jdk.internal.misc.Unsafe::isValueObject succeed: force inline by annotation
+                                    @ 1 jdk.internal.value.ValueClass::isValueObjectCompatible succeed: inline (hot)
+                                      @ 0 jdk.internal.misc.PreviewFeatures::isEnabled succeed: inline (hot)
+                                      @ 7 java.lang.Class::isValue succeed: inline (hot)
+                                        @ 0 jdk.internal.misc.PreviewFeatures::isEnabled fail: inlining too deep
+                                        @ 20 java.lang.Class::getModifiers succeed: accessor
+                                      @ 14 java.lang.Class::isInterface succeed: inline (hot)
+                                        @ 4 java.lang.reflect.Modifier::isInterface fail: inlining too deep
+                                  @ 53 jdk.internal.misc.Unsafe::compareAndSetReference (0 bytes) (intrinsic: _compareAndSetReference)
+                    @ 15 java.util.concurrent.ConcurrentHashMap::get succeed: inline (hot)
+                      @ 1 java.lang.String::hashCode succeed: inline (hot)
+                      @ 4 java.util.concurrent.ConcurrentHashMap::spread succeed: inline (hot)
+                      @ 34 java.util.concurrent.ConcurrentHashMap::tabAt succeed: inline (hot)
+                        @ 14 jdk.internal.misc.Unsafe::getReferenceAcquire (7 bytes) (intrinsic: _getReferenceAcquire)
+                      @ 73 java.lang.String::equals succeed: inline (hot)
+                        @ 44 java.lang.StringLatin1::equals succeed: inline (hot)
+                          @ 1 java.util.Objects::requireNonNull succeed: force inline by annotation
+                          @ 6 java.util.Objects::requireNonNull succeed: force inline by annotation
+                          @ 12 java.lang.StringLatin1::equals0 (36 bytes) (intrinsic: _equalsL)
+                      @ 93 java.util.concurrent.ConcurrentHashMap$Node::find (52 bytes)
+                        type profile java.util.concurrent.ConcurrentHashMap$Node -> java.util.concurrent.ConcurrentHashMap$ReservationNode (100%)
+                      @ 93 java.util.concurrent.ConcurrentHashMap$ReservationNode::find succeed: inline (hot)
+                      @ 149 java.lang.String::equals fail: too big
+                    @ 25 io.quarkus.opentelemetry.runtime.MDCEnabledContextStorage::current succeed: inline (hot)
+                      @ 3 io.opentelemetry.context.ThreadLocalContextStorage::current succeed: inline (hot)
+                        @ 3 java.lang.ThreadLocal::get succeed: inline (hot)
+                          @ 1 java.lang.Thread::currentThread (0 bytes) (intrinsic: _currentThread)
+                          @ 4 java.lang.ThreadLocal::get succeed: inline (hot)
+                            @ 2 java.lang.ThreadLocal::getMap succeed: inline (hot)
+                              @ 13 java.lang.Thread::threadLocals succeed: accessor
+                            @ 12 java.lang.ThreadLocal$ThreadLocalMap::getEntry succeed: inline (hot)
+                              @ 26 java.lang.ref.Reference::refersTo succeed: inline (hot)
+                                @ 2 java.lang.ref.Reference::refersToImpl succeed: inline (hot)
+                                  @ 2 java.lang.ref.Reference::refersTo0 (0 bytes) (intrinsic: _Reference_refersTo0)
+                              @ 38 java.lang.ThreadLocal$ThreadLocalMap::getEntryAfterMiss fail: too big
+                            @ 31 java.lang.ThreadLocal::setInitialValue fail: too big
+                  @ 17 io.opentelemetry.context.Context::root succeed: inline (hot)
+                    @ 0 io.opentelemetry.context.ContextStorage::get succeed: inline (hot)
+                      @ 0 io.opentelemetry.context.LazyStorage::get succeed: inline (hot)
+                    @ 3 io.opentelemetry.context.ContextStorage::root succeed: inline (hot)
+                      @ 0 io.opentelemetry.context.ArrayBasedContext::root succeed: inline (hot)
+              @ 7 io.opentelemetry.sdk.metrics.SdkDoubleHistogram::record succeed: inline (hot)
+                @ 2 io.opentelemetry.sdk.metrics.SdkDoubleHistogram::validateNonNegative succeed: inline (hot)
+                @ 17 io.opentelemetry.sdk.metrics.internal.state.WriteableMetricStorage::recordDouble (0 bytes)
+                  type profile io.opentelemetry.sdk.metrics.internal.state.WriteableMetricStorage -> io.opentelemetry.sdk.metrics.internal.state.CumulativeSynchronousMetricStorage (100%)
+                @ 17 io.opentelemetry.sdk.metrics.internal.state.DefaultSynchronousMetricStorage::recordDouble succeed: inline (hot)
+                  @ 3 io.opentelemetry.sdk.metrics.internal.state.DefaultSynchronousMetricStorage::shouldRecordDouble succeed: inline (hot)
+                    @ 10 java.lang.Double::isNaN succeed: inline (hot)
+                  @ 15 io.opentelemetry.sdk.metrics.internal.state.CumulativeSynchronousMetricStorage::doRecordDouble succeed: inline (hot)
+                    @ 2 io.opentelemetry.sdk.metrics.internal.state.CumulativeSynchronousMetricStorage::getAggregatorHandle succeed: inline (hot)
+                      @ 3 java.util.Objects::requireNonNull succeed: force inline by annotation
+                      @ 12 java.util.function.UnaryOperator::apply (10 bytes)
+                        type profile java.util.function.UnaryOperator -> io.opentelemetry.sdk.metrics.internal.view.AttributesFilters$$Lambda/0x000000009a912800 (100%)
+                      @ 12 io.opentelemetry.sdk.metrics.internal.view.AttributesFilters$$Lambda/0x000000009a912800::apply succeed: inline (hot)
+                        @ 4 io.opentelemetry.sdk.metrics.internal.view.AttributesFilters::lambda$static$0 succeed: inline (hot)
+                      @ 26 java.util.concurrent.ConcurrentHashMap::get succeed: inline (hot)
+                        @ 1 io.opentelemetry.api.internal.ImmutableKeyValuePairs::hashCode succeed: inline (hot)
+                          @ 21 java.util.Arrays::hashCode fail: low call site frequency
+                        @ 4 java.util.concurrent.ConcurrentHashMap::spread succeed: inline (hot)
+                        @ 34 java.util.concurrent.ConcurrentHashMap::tabAt succeed: inline (hot)
+                          @ 14 jdk.internal.misc.Unsafe::getReferenceAcquire (7 bytes) (intrinsic: _getReferenceAcquire)
+                        @ 73 io.opentelemetry.api.internal.ImmutableKeyValuePairs::equals succeed: inline (hot)
+                          @ 29 java.util.Arrays::equals fail: already compiled into a medium method
+                        @ 93 java.util.concurrent.ConcurrentHashMap$Node::find (52 bytes)
+                          type profile java.util.concurrent.ConcurrentHashMap$Node -> java.util.concurrent.ConcurrentHashMap$ReservationNode (100%)
+                        @ 93 java.util.concurrent.ConcurrentHashMap$ReservationNode::find succeed: inline (hot)
+                        @ 149 io.opentelemetry.api.internal.ImmutableKeyValuePairs::equals succeed: inline (hot)
+                          @ 29 java.util.Arrays::equals fail: already compiled into a medium method
+                      @ 43 java.util.concurrent.ConcurrentHashMap::size fail: low call site frequency
+                      @ 138 io.opentelemetry.sdk.common.Clock::now (0 bytes)
+                        type profile io.opentelemetry.sdk.common.Clock -> io.opentelemetry.sdk.common.SystemClock (100%)
+                      @ 138 io.opentelemetry.sdk.common.SystemClock::now succeed: inline (hot)
+                        @ 2 io.opentelemetry.sdk.common.SystemClock::now succeed: inline (hot)
+                          @ 4 java.time.Clock::systemUTC succeed: inline (hot)
+                          @ 7 java.time.Clock$SystemClock::instant succeed: inline (hot)
+                            @ 0 java.time.Clock::currentInstant fail: too big
+                          @ 15 java.time.Instant::getEpochSecond succeed: accessor
+                          @ 18 java.util.concurrent.TimeUnit::toNanos succeed: inline (hot)
+                          @ 22 java.time.Instant::getNano succeed: accessor
+                      @ 143 io.opentelemetry.sdk.metrics.internal.aggregator.Aggregator::createHandle (0 bytes)
+                        type profile io.opentelemetry.sdk.metrics.internal.aggregator.Aggregator -> io.opentelemetry.sdk.metrics.internal.aggregator.DoubleExplicitBucketHistogramAggregator (100%)
+                      @ 143 io.opentelemetry.sdk.metrics.internal.aggregator.DoubleExplicitBucketHistogramAggregator::createHandle fail: low call site frequency
+                      @ 155 java.util.concurrent.ConcurrentHashMap::putIfAbsent fail: low call site frequency
+                    @ 9 io.opentelemetry.sdk.metrics.internal.aggregator.AggregatorHandle::recordDouble succeed: inline (hot)
+                      @ 6 io.opentelemetry.sdk.metrics.internal.aggregator.AggregatorHandle::throwUnsupportedIfNull succeed: inline (hot)
+                      @ 16 io.opentelemetry.sdk.metrics.internal.exemplar.DoubleFilteredExemplarReservoir::offerDoubleMeasurement succeed: inline (hot)
+                        @ 8 io.opentelemetry.sdk.metrics.internal.exemplar.ExemplarFilterInternal::shouldSampleMeasurement (0 bytes)
+                          type profile io.opentelemetry.sdk.metrics.internal.exemplar.ExemplarFilterInternal -> io.opentelemetry.sdk.metrics.internal.exemplar.TraceBasedExemplarFilter (100%)
+                        @ 8 io.opentelemetry.sdk.metrics.internal.exemplar.TraceBasedExemplarFilter::shouldSampleMeasurement succeed: inline (hot)
+                          @ 2 io.opentelemetry.sdk.metrics.internal.exemplar.TraceBasedExemplarFilter::hasSampledTrace succeed: inline (hot)
+                            @ 1 io.opentelemetry.api.trace.Span::fromContext succeed: inline (hot)
+                              @ 21 io.opentelemetry.context.Context::get (0 bytes)
+                                type profile io.opentelemetry.context.Context -> io.opentelemetry.context.ArrayBasedContext (100%)
+                              @ 21 io.opentelemetry.context.ArrayBasedContext::get succeed: inline (hot)
+                              @ 34 io.opentelemetry.api.trace.Span::getInvalid succeed: inline (hot)
+                            @ 4 io.opentelemetry.api.trace.Span::getSpanContext (0 bytes)
+                              type profile io.opentelemetry.api.trace.Span -> io.opentelemetry.api.trace.PropagatedSpan (87%)
+                            @ 4 io.opentelemetry.api.trace.PropagatedSpan::getSpanContext succeed: accessor
+                            @ 4 io.opentelemetry.sdk.trace.SdkSpan::getSpanContext succeed: accessor
+                            @ 9 io.opentelemetry.api.trace.SpanContext::isSampled (12 bytes)
+                              type profile io.opentelemetry.api.trace.SpanContext -> io.opentelemetry.api.internal.AutoValue_ImmutableSpanContext (100%)
+                            @ 9 io.opentelemetry.api.trace.SpanContext::isSampled succeed: inline (hot)
+                              @ 1 io.opentelemetry.api.internal.AutoValue_ImmutableSpanContext::getTraceFlags succeed: accessor
+                              @ 6 io.opentelemetry.api.trace.TraceFlags::isSampled (0 bytes)
+                                type profile io.opentelemetry.api.trace.TraceFlags -> io.opentelemetry.api.trace.ImmutableTraceFlags (100%)
+                              @ 6 io.opentelemetry.api.trace.ImmutableTraceFlags::isSampled succeed: inline (hot)
+                      @ 23 io.opentelemetry.sdk.metrics.internal.aggregator.AggregatorHandle::doRecordDouble (10 bytes)
+                        type profile io.opentelemetry.sdk.metrics.internal.aggregator.AggregatorHandle -> io.opentelemetry.sdk.metrics.internal.aggregator.DoubleExplicitBucketHistogramAggregator$Handle (99%)
+                      @ 23 io.opentelemetry.sdk.metrics.internal.aggregator.DoubleExplicitBucketHistogramAggregator$Handle::doRecordDouble succeed: inline (hot)
+                        @ 5 io.opentelemetry.sdk.metrics.internal.aggregator.ExplicitBucketHistogramUtils::findBucketIndex succeed: inline (hot)
+                        @ 13 java.lang.Thread::currentThread (0 bytes) (intrinsic: _currentThread)
+                        @ 16 java.lang.System::identityHashCode (0 bytes) (intrinsic: _identityHashCode)
+                        @ 29 java.util.concurrent.atomic.AtomicLong::get succeed: accessor
+                        @ 73 java.util.concurrent.atomic.AtomicLong::compareAndSet succeed: inline (hot)
+                          @ 9 jdk.internal.misc.Unsafe::compareAndSetLong (0 bytes) (intrinsic: _compareAndSetLong)
+                        @ 90 io.opentelemetry.sdk.metrics.internal.concurrent.DoubleAdder::add (0 bytes)
+                          type profile io.opentelemetry.sdk.metrics.internal.concurrent.DoubleAdder -> io.opentelemetry.sdk.metrics.internal.concurrent.JreDoubleAdder (100%)
+                        @ 90 io.opentelemetry.sdk.metrics.internal.concurrent.JreDoubleAdder::add succeed: inline (hot)
+                          @ 5 java.util.concurrent.atomic.DoubleAdder::add succeed: inline (hot)
+                            @ 19 java.lang.Double::longBitsToDouble (0 bytes) (intrinsic: _longBitsToDouble)
+                            @ 24 java.lang.Double::doubleToRawLongBits (0 bytes) (intrinsic: _doubleToRawLongBits)
+                            @ 27 java.util.concurrent.atomic.Striped64::casBase fail: low call site frequency
+                            @ 33 java.util.concurrent.atomic.Striped64::getProbe succeed: inline (hot)
+                              @ 3 java.util.concurrent.ThreadLocalRandom$Access$1::getThreadLocalRandomProbe succeed: inline (hot)
+                                @ 0 java.util.concurrent.ThreadLocalRandom::getProbe succeed: inline (hot)
+                                  @ 6 java.lang.System$1::currentCarrierThread succeed: inline (hot)
+                                    @ 0 java.lang.Thread::currentCarrierThread (0 bytes) (intrinsic: _currentCarrierThread)
+                                  @ 14 jdk.internal.misc.Unsafe::getInt (0 bytes) (intrinsic: _getInt)
+                            @ 80 java.lang.Double::longBitsToDouble (0 bytes) (intrinsic: _longBitsToDouble)
+                            @ 85 java.lang.Double::doubleToRawLongBits (0 bytes) (intrinsic: _doubleToRawLongBits)
+                            @ 88 java.util.concurrent.atomic.Striped64$Cell::cas succeed: inline (hot)
+                              @ 6 java.lang.invoke.VarHandleGuards::guard_LJJ_Z succeed: force inline by annotation
+                                @ 3 java.lang.invoke.VarHandle::checkAccessModeThenIsDirect succeed: force inline by annotation
+                                @ 48 java.lang.invoke.VarForm::getMemberName succeed: force inline by annotation
+                                @ 51 java.lang.invoke.VarHandleLongs$FieldInstanceReadWrite::weakCompareAndSetRelease succeed: force inline by annotation
+                                  @ 15 java.lang.Class::cast (27 bytes) (intrinsic: _Class_cast)
+                                  @ 18 java.util.Objects::requireNonNull succeed: force inline by annotation
+                                  @ 29 jdk.internal.misc.Unsafe::weakCompareAndSetLongRelease (11 bytes) (intrinsic: _weakCompareAndSetLongRelease)
+                            @ 104 java.util.concurrent.atomic.Striped64::doubleAccumulate fail: too big
+                        @ 104 io.opentelemetry.sdk.metrics.internal.aggregator.DoubleExplicitBucketHistogramAggregator$Handle::updateMin succeed: inline (hot)
+                          @ 1 java.lang.Double::doubleToRawLongBits (0 bytes) (intrinsic: _doubleToRawLongBits)
+                          @ 14 java.lang.Double::longBitsToDouble (0 bytes) (intrinsic: _longBitsToDouble)
+                          @ 29 java.util.concurrent.atomic.AtomicLongFieldUpdater$CASUpdater::compareAndSet fail: low call site frequency
+                          @ 14 java.lang.Double::longBitsToDouble (0 bytes) (intrinsic: _longBitsToDouble)
+                        @ 109 io.opentelemetry.sdk.metrics.internal.aggregator.DoubleExplicitBucketHistogramAggregator$Handle::updateMax succeed: inline (hot)
+                          @ 1 java.lang.Double::doubleToRawLongBits (0 bytes) (intrinsic: _doubleToRawLongBits)
+                          @ 14 java.lang.Double::longBitsToDouble (0 bytes) (intrinsic: _longBitsToDouble)
+                          @ 29 java.util.concurrent.atomic.AtomicLongFieldUpdater$CASUpdater::compareAndSet fail: low call site frequency
+                          @ 14 java.lang.Double::longBitsToDouble (0 bytes) (intrinsic: _longBitsToDouble)
+                        @ 118 io.opentelemetry.sdk.metrics.internal.concurrent.LongAdder::increment (8 bytes)
+                          type profile io.opentelemetry.sdk.metrics.internal.concurrent.LongAdder -> io.opentelemetry.sdk.metrics.internal.concurrent.JreLongAdder (100%)
+                        @ 118 io.opentelemetry.sdk.metrics.internal.concurrent.LongAdder::increment succeed: inline (hot)
+                          @ 2 io.opentelemetry.sdk.metrics.internal.concurrent.JreLongAdder::add succeed: inline (hot)
+                            @ 5 java.util.concurrent.atomic.LongAdder::add succeed: inline (hot)
+                              @ 21 java.util.concurrent.atomic.Striped64::casBase succeed: inline (hot)
+                                @ 6 java.lang.invoke.VarHandleGuards::guard_LJJ_Z succeed: force inline by annotation
+                                  @ 3 java.lang.invoke.VarHandle::checkAccessModeThenIsDirect succeed: force inline by annotation
+                                  @ 48 java.lang.invoke.VarForm::getMemberName succeed: force inline by annotation
+                                  @ 51 java.lang.invoke.VarHandleLongs$FieldInstanceReadWrite::weakCompareAndSetRelease succeed: force inline by annotation
+                                    @ 15 java.lang.Class::cast (27 bytes) (intrinsic: _Class_cast)
+                                    @ 18 java.util.Objects::requireNonNull succeed: force inline by annotation
+                                    @ 29 jdk.internal.misc.Unsafe::weakCompareAndSetLongRelease (11 bytes) (intrinsic: _weakCompareAndSetLongRelease)
+                              @ 27 java.util.concurrent.atomic.Striped64::getProbe succeed: inline (hot)
+                                @ 3 java.util.concurrent.ThreadLocalRandom$Access$1::getThreadLocalRandomProbe succeed: inline (hot)
+                                  @ 0 java.util.concurrent.ThreadLocalRandom::getProbe succeed: inline (hot)
+                                    @ 6 java.lang.System$1::currentCarrierThread fail: inlining too deep
+                                    @ 14 jdk.internal.misc.Unsafe::getInt (0 bytes) (intrinsic: _getInt)
+                              @ 76 java.util.concurrent.atomic.Striped64$Cell::cas succeed: inline (hot)
+                                @ 6 java.lang.invoke.VarHandleGuards::guard_LJJ_Z succeed: force inline by annotation
+                                  @ 3 java.lang.invoke.VarHandle::checkAccessModeThenIsDirect succeed: force inline by annotation
+                                  @ 48 java.lang.invoke.VarForm::getMemberName succeed: force inline by annotation
+                                  @ 51 java.lang.invoke.VarHandleLongs$FieldInstanceReadWrite::weakCompareAndSetRelease succeed: force inline by annotation
+                                    @ 15 java.lang.Class::cast (27 bytes) (intrinsic: _Class_cast)
+                                    @ 18 java.util.Objects::requireNonNull succeed: force inline by annotation
+                                    @ 29 jdk.internal.misc.Unsafe::weakCompareAndSetLongRelease (11 bytes) (intrinsic: _weakCompareAndSetLongRelease)
+                              @ 92 java.util.concurrent.atomic.Striped64::longAccumulate fail: too big
+                        @ 29 java.util.concurrent.atomic.AtomicLong::get succeed: accessor
+                      @ 23 io.opentelemetry.sdk.metrics.internal.aggregator.DoubleSumAggregator$Handle::doRecordDouble succeed: inline (hot)
+                        @ 5 io.opentelemetry.sdk.metrics.internal.concurrent.DoubleAdder::add (0 bytes)
+                        @ 5 io.opentelemetry.sdk.metrics.internal.concurrent.JreDoubleAdder::add fail: low call site frequency
+            @ 47 io.opentelemetry.instrumentation.micrometer.v1_5.OpenTelemetryTimer$Measurements::record (0 bytes)
+              type profile io.opentelemetry.instrumentation.micrometer.v1_5.OpenTelemetryTimer$Measurements -> io.opentelemetry.instrumentation.micrometer.v1_5.OpenTelemetryTimer$NoopMeasurements (100%)
+            @ 47 io.opentelemetry.instrumentation.micrometer.v1_5.OpenTelemetryTimer$NoopMeasurements::record succeed: inline (hot)
+            @ 61 io.micrometer.core.instrument.distribution.TimeWindowMax::record succeed: inline (hot)
+              @ 6 io.micrometer.core.instrument.util.TimeUtils::convert succeed: inline (hot)
+                @ 4 java.lang.Enum::ordinal succeed: accessor
+                @ 54 io.micrometer.core.instrument.util.TimeUtils::nanosToUnit succeed: inline (hot)
+                  @ 4 java.lang.Enum::ordinal succeed: accessor
+              @ 10 io.micrometer.core.instrument.distribution.TimeWindowMax::record succeed: inline (hot)
+                @ 1 io.micrometer.core.instrument.distribution.TimeWindowMax::rotate succeed: inline (hot)
+                  @ 4 io.micrometer.core.instrument.Clock::wallTime (0 bytes)
+                    type profile io.micrometer.core.instrument.Clock -> io.micrometer.core.instrument.Clock$1 (100%)
+                  @ 4 io.micrometer.core.instrument.Clock$1::wallTime succeed: inline (hot)
+                    @ 0 java.lang.System::currentTimeMillis (0 bytes) (intrinsic: _currentTimeMillis)
+                @ 33 io.micrometer.core.instrument.distribution.TimeWindowMax::updateMax succeed: inline (hot)
+                  @ 1 java.util.concurrent.atomic.AtomicLong::get succeed: accessor
+                  @ 17 java.util.concurrent.atomic.AtomicLong::compareAndSet fail: low call site frequency
+        @ 13 java.util.IdentityHashMap$IdentityHashMapIterator::hasNext succeed: inline (hot)
+    @ 11 java.lang.Long::valueOf succeed: inline (hot)
+      @ 36 java.lang.Long::<init> succeed: inline (hot)
+        @ 6 java.lang.Number::<init> succeed: inline (hot)
+          @ 1 java.lang.Object::<init> succeed: inline (hot)
+  -> 11370 make_not_entrant: uncommon trap
+
+$ inline-path.py bpf-2/logc-i.txt 13268 '.'
+13268 4      io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda/0x000000009b66f800::apply (15 bytes)(code size: 424)
+    @ 8 io.micrometer.core.instrument.Timer$Sample::stop fail: already compiled into a big method
+    @ 11 java.lang.Long::valueOf succeed: inline (hot)
+      @ 36 java.lang.Long::<init> succeed: inline (hot)
+        @ 6 java.lang.Number::<init> succeed: inline (hot)
+          @ 1 java.lang.Object::<init> succeed: inline (hot)
+
+## C1 compilations (for completeness)
+$ inline-path.py bpf-2/logc-i.txt 'VertxHttpServerMetrics$$Lambda.*::apply' '.' (tiers 2 and 3)
+10216 2      io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda/0x000000009b66f800::apply (15 bytes)(code size: 376)
+    @ 8 io.micrometer.core.instrument.Timer$Sample::stop fail: callee uses too much stack
+    @ 11 java.lang.Long::valueOf fail: callee is too large
+  -> 10216 make_not_entrant: not used
+
+13254 3      io.quarkus.micrometer.runtime.binder.vertx.VertxHttpServerMetrics$$Lambda/0x000000009b66f800::apply (15 bytes)(code size: 536)
+    @ 8 io.micrometer.core.instrument.Timer$Sample::stop fail: callee uses too much stack
+    @ 11 java.lang.Long::valueOf fail: callee is too large
+  -> 13254 make_not_entrant: not used
+

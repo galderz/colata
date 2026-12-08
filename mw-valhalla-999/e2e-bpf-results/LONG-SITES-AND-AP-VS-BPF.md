@@ -113,6 +113,37 @@ it never is:
   ("NodeCountInliningCutoff" in ap-1); `apply` is inlined into `executeInContext` (compiles 13163 / 12418),
   and the Long is buffered at `executeInContext`'s return.
 
+### The two C2 compilations of the lambda's `apply` (bpf-2)
+
+Details, full inlining trees and the script that produces them: `apply-compilations.{txt,sh}`. bpf counts
+are per pc, and each pc lies in exactly one nmethod, so every allocation is assigned to its compilation:
+
+| compile | tier | live (JVM uptime) | `Timer$Sample::stop` | code | Longs recorded | where |
+|---|---|---|---|---|---|---|
+| 10216 | C1 level 2 | 25.5 s – 46.9 s | not inlined ("callee uses too much stack") | 376 B | 25,479 | buffered on return from the C2-compiled `Long.valueOf` (`apply@11`, store_buf) |
+| 11370 | **C2** | 46.9 s – 133.8 s | **inlined**, with the whole timer chain (CompositeTimer, OTel histogram, TimeWindowMax, ...) | 14,824 B | **130,586** | `apply@14` (areturn), new_instance_C |
+| 13254 | C1 level 3 | 133.8 s – 137.6 s | not inlined | 536 B | 5,887 | `apply@11`, store_buf |
+| 13268 | **C2** | 137.6 s – end | **not inlined**: "already compiled into a big method" | 424 B | **38,899** | `apply@14` (areturn), new_instance_C |
+
+Total from this lambda in compiled code: 200,851 Longs, 0.96 per request.
+
+- **Inlining difference:** only `Timer$Sample::stop`. `Long.valueOf` → `Long.<init>` is inlined in both, and
+  the allocation is the same in both: the Long is buffered at `apply`'s `areturn` (bci 14), because it is
+  returned as `Object`. So inlining the timer chain did not change the Long allocation.
+- **Why it differs:** when 11370 was compiled (queued at 27.5 s), `Sample::stop` only had C1 code (10325,
+  368 B). When 13268 was compiled, `Sample::stop` had its own C2 code (11393, installed at 49.8 s, 13,760 B),
+  and C2 does not inline a callee whose compiled code is larger than `InlineSmallCode` (2500 on x86_64;
+  `bytecodeInfo.cpp`, "already compiled into a big method").
+- **Why there were two C2 compilations:** 11370 hit an `unstable_if` uncommon trap at 133.8 s, in the inlined
+  `TimeWindowMax.rotate` @23 (a branch never taken before, reached through `Sample.stop` → `CompositeTimer.record` →
+  `AbstractTimer.record` → `OpenTelemetryTimer.recordNonNegative` → `TimeWindowMax.record`). It was made not
+  entrant (action `reinterpret`), the method went back to C1 tier 3 (13254) and was recompiled by C2 as 13268.
+- No allocation other than the Long was recorded in 11370 (the inlined timer chain allocates nothing in C2
+  code here), and none in `Sample::stop`'s own C2 code 11393 that 13268 calls. bpf also attributed 1 object
+  with an unrelated class name to each C2 pc: the known rare garbled-name issue, not real allocations.
+- The counts follow how long each version was live: 11370 for 87 s, 13268 only for the last part of the
+  run (from 137.6 s; the load ended a bit under 30 s later at ~1,400 requests/s, consistent with 38,899).
+
 ## 3. Line numbers and call stacks
 
 - async-profiler (`cstack=vmx`) gives the full stack with tier per frame, bci and line, e.g. for the lambda:
