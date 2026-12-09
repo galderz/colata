@@ -40,6 +40,7 @@ pkgs.mkShell {
     pigz
     temurin-bin-17
     temurin-bin-21
+    temurin-bin-25
   ] ++ [
     temurin27
   ];
@@ -48,6 +49,7 @@ pkgs.mkShell {
   CAPSTONE_HOME="${pkgs.capstone}";
   JAVA_17_HOME="${pkgs.temurin-bin-17}";
   JAVA_21_HOME="${pkgs.temurin-bin-21}";
+  JAVA_25_HOME="${pkgs.temurin-bin-25}";
   JAVA_LATEST_HOME="${temurin27}";
   MAVEN_HOME="${pkgs.maven}";
 
@@ -173,6 +175,7 @@ STUB_SETFILE_EOF
     echo "CAPSTONE_HOME set to $CAPSTONE_HOME"
     echo "JAVA_17_HOME set to $JAVA_17_HOME"
     echo "JAVA_21_HOME set to $JAVA_21_HOME"
+    echo "JAVA_25_HOME set to $JAVA_25_HOME"
     echo "JAVA_LATEST_HOME set to $JAVA_LATEST_HOME"
     echo "MAVEN_HOME set to $MAVEN_HOME"
     echo "STUB_DIR set to $STUB_DIR"

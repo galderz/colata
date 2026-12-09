@@ -134,6 +134,8 @@ boot_jdk :=
 
 ifeq ($(JDK_GE_27),yes)
   boot_jdk := $(JAVA_LATEST_HOME)
+else ifeq ($(JDK_GE_25),yes)
+  boot_jdk := $(JAVA_25_HOME)
 else ifeq ($(JDK_LE_17),yes)
   boot_jdk := $(JAVA_17_HOME)
 else ifdef JAVA_21_HOME
@@ -255,7 +257,7 @@ remove-worktree:
 .PHONY: remove-worktree
 
 clion:
-> $(JAVA_26_HOME)/bin/java $(TOPDIR)/make/Clion.java $(JDK_HOME) $(conf_name)
+> $(JAVA_25_HOME)/bin/java $(TOPDIR)/make/Clion.java $(JDK_HOME) $(conf_name)
 .PHONY: clion
 
 idea:
