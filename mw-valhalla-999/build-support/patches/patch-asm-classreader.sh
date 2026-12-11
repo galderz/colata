@@ -34,7 +34,7 @@ set -euo pipefail
 
 # -- Locate ASM jars ----------------------------------------------------------
 
-M2_REPO="${HOME}/.m2/repository"
+M2_REPO="${M2_REPO:-${HOME}/.m2/repository}"
 if [[ ! -d "$M2_REPO" ]]; then
     echo "ERROR: Maven local repository not found at $M2_REPO" >&2
     exit 1

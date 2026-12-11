@@ -20,6 +20,8 @@ plugins {
 }
 EOF
 
-cp ~/src/hibernate-orm/gradlew .
-cp -r ~/src/hibernate-orm/gradle .
+# Gradle wrapper of the Hibernate checkout being built (build.sh passes its worktree)
+HIBERNATE_DIR="${HIBERNATE_DIR:-$HOME/src/hibernate-orm}"
+cp "$HIBERNATE_DIR/gradlew" .
+cp -r "$HIBERNATE_DIR/gradle" .
 JAVA_HOME=$JAVA_25_HOME ./gradlew help
