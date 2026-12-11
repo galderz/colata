@@ -40,7 +40,7 @@ CONF=release make configure images
 
 # 3. runs (each writes ~/e2e-runs/<yyyymmdd-hhmm>-<variant>-<mode>-<n>/)
 ./run-benchmark.sh --variant baseline --mode perf --runs 3          # throughput, RSS (bare metal)
-./run-benchmark.sh --variant baseline --mode epsilon --window steady # allocations per class per request
+./run-benchmark.sh --variant baseline --mode epsilon                # allocations per class per request (load phase)
 ./run-benchmark.sh --variant baseline --mode bpf --env vm            # exact counts per entry point and site
 ./run-benchmark.sh --variant baseline --mode ap-alloc                # Java + HotSpot stacks per allocation
 

@@ -5,7 +5,7 @@ and at the end of a window, give the instances allocated in between; divided by 
 window, that is allocations per request per class.
 
 ```sh
-./run-benchmark.sh --variant <v> --mode epsilon --window steady    # the 30 s load phase only (default to start with)
+./run-benchmark.sh --variant <v> --mode epsilon                   # window steady (default): the 30 s load phase only
 ./run-benchmark.sh --variant <v> --mode epsilon --window load      # from before warm-up to the end of the load
 ./compare.sh --a ~/e2e-runs/*-<a>-epsilon-* --b ~/e2e-runs/*-<b>-epsilon-*
 ```

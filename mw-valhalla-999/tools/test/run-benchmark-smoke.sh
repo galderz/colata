@@ -70,6 +70,8 @@ grep -q "cleanup:" "$T/out.log" || fail "cleanup did not run after the timeout"
 before="$(ls "$RUNS_DIR" | wc -l)"
 ./run-benchmark.sh --variant smoke --mode perf --env metal --dry-run >"$T/out.log" 2>&1 || fail "dry run"
 grep -q -- "--run-identifier" "$T/out.log" || fail "dry run did not print the harness command"
+./run-benchmark.sh --variant smoke --mode epsilon --env metal --dry-run >"$T/out.log" 2>&1 || fail "epsilon dry run"
+grep -q "window steady" "$T/out.log" || fail "Epsilon's default window is not steady"
 [[ "$(ls "$RUNS_DIR" | wc -l)" == "$before" ]] || fail "dry run created files"
 
 # 4. compare.sh on the perf runs

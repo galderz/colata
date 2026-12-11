@@ -21,8 +21,8 @@
 #   --mode <mode>        perf | epsilon | bpf | ap-alloc
 #   --runs <n>           consecutive runs (default 1)
 #   --env <name>         metal | vm | auto (default auto: config/envs/<name>.env)
-#   --window <w>         load (default): from before the warm-up to the end of the load
-#                        steady: the 30 s load phase only (epsilon only for now)
+#   --window <w>         steady: the 30 s load phase only (default for epsilon; epsilon only for now)
+#                        load: from before the warm-up to the end of the load (default for the other modes)
 #   --log-compilation    -XX:+LogCompilation into the run directory
 #   --debug              wait for a debugger on port 5005
 #   --keep-hprof         keep Epsilon heap dumps
@@ -43,7 +43,7 @@ VARIANT_NAME=""
 MODE=""
 RUNS=1
 ENV_CHOICE=auto
-WINDOW=load
+WINDOW=""
 LOG_COMPILATION=false
 DEBUG=false
 KEEP_HPROF=false
@@ -70,6 +70,9 @@ done
 [[ -n "$VARIANT_NAME" ]] || die "--variant is required (see --help)"
 [[ " perf epsilon bpf ap-alloc " == *" $MODE "* ]] || die "--mode must be perf, epsilon, bpf or ap-alloc"
 [[ "$RUNS" =~ ^[1-9][0-9]*$ ]] || die "--runs must be a positive number"
+if [[ -z "$WINDOW" ]]; then
+    if [[ "$MODE" == epsilon ]]; then WINDOW=steady; else WINDOW=load; fi
+fi
 [[ "$WINDOW" == load || "$WINDOW" == steady ]] || die "--window must be load or steady"
 [[ "$WINDOW" == steady && "$MODE" != epsilon ]] && die "--window steady is only implemented for epsilon"
 [[ -z "$TIMEOUT_MIN" || "$TIMEOUT_MIN" =~ ^[0-9]+(\.[0-9]+)?$ ]] || die "--timeout-min must be a number of minutes"
