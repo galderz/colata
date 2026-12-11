@@ -1,0 +1,9 @@
+{
+  "info": {"id": "0001", "benchmark": "load-test-fixed-threads-read-all"},
+  "stats": [
+    {"name": "fruits", "phase": "warmup", "iteration": "", "fork": "", "metric": "fruits", "isWarmup": true,
+     "total": {"phase": "warmup", "metric": "fruits", "start": 0, "end": 120000, "summary": {"requestCount": 1800000, "responseCount": 1800000}}},
+    {"name": "fruits", "phase": "loadTest", "iteration": "", "fork": "", "metric": "fruits", "isWarmup": false,
+     "total": {"phase": "loadTest", "metric": "fruits", "start": 150000, "end": 180000, "summary": {"requestCount": 400000, "responseCount": 400000}}}
+  ]
+}

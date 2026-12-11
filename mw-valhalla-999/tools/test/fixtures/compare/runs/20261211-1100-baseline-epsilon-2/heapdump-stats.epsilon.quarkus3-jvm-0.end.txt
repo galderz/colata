@@ -1,0 +1,28 @@
+Heap Dump: fixture.hprof
+Reading:  done 59 MB in 0.176 seconds at 354 MB/sec
+
+Hotspot Layout Simulation (JDK 25, Current VM: 12-byte object headers, 4-byte references, 8-byte aligned objects)
+
+=== Class Histogram
+
+Table is sorted by "INSTANCES".
+Printing first 100000000 lines. Use -DprintFirst=# to override.
+
+       INSTANCES            SIZE        SUM SIZE    CLASS
+------------------------------------------------------------------------------------------------
+       4,200,000              24     100,800,000    org.acme.Fruit
+       2,520,000              24      60,480,000    org.hibernate.engine.spi.EntityKey
+       2,050,000              24      49,200,000    java.lang.Long
+       1,600,000              16      25,600,000    java.lang.Integer
+         830,000              40      33,200,000    byte[22]
+         422,000              24      10,128,000    java.lang.Object[3]
+         152,921              24       3,670,104    java.lang.String
+          29,712              32         950,784    java.util.HashMap$Node
+             500              40          20,000    java.lang.Object[7]
+------------------------------------------------------------------------------------------------
+      11,805,133             248     284,048,888    <total>
+
+=== Class Histogram
+
+Table is sorted by "SIZE".
+(second and third tables omitted in this fixture)

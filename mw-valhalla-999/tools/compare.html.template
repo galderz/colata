@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@TITLE@</title>
+<!-- Written by tools/Compare.java (compare.sh) from tools/compare.html.template. Self-contained: no network. -->
+<style>
+  :root {
+    color-scheme: light;
+    --surface-1: #ffffff;
+    --surface-2: #f6f6f6;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --grid: #e6e6e6;
+    --axis: #c4c4c4;
+    --series-a: #257de0;
+    --series-b: #f47230;
+    --warning-bg: #fff4e0;
+    --warning-ink: #7a4a00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --surface-1: #191919;
+      --surface-2: #232323;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --grid: #2e2e2e;
+      --axis: #4a4a4a;
+      --series-a: #338ced;
+      --series-b: #e76624;
+      --warning-bg: #3a2a10;
+      --warning-ink: #f2c46b;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface-1: #191919;
+    --surface-2: #232323;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --grid: #2e2e2e;
+    --axis: #4a4a4a;
+    --series-a: #338ced;
+    --series-b: #e76624;
+    --warning-bg: #3a2a10;
+    --warning-ink: #f2c46b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--surface-1); color: var(--text-primary);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 8px; }
+  p.sub, .note { color: var(--text-secondary); margin: 0 0 12px; }
+  .legend { display: flex; gap: 20px; flex-wrap: wrap; margin: 12px 0 0; color: var(--text-primary); }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .key { display: inline-block; width: 16px; height: 2px; border-radius: 1px; }
+  .key.rect { height: 10px; width: 10px; border-radius: 2px; }
+  .warnings { background: var(--warning-bg); color: var(--warning-ink); border-radius: 8px; padding: 10px 14px; margin: 16px 0; }
+  .warnings strong { display: block; margin-bottom: 4px; }
+  .warnings ul { margin: 0; padding-left: 18px; }
+  .ok { color: var(--text-secondary); margin: 16px 0; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { color: var(--text-secondary); font-weight: 600; white-space: nowrap; }
+  th.sortable { cursor: pointer; user-select: none; }
+  th.sortable:hover, th.sortable:focus { color: var(--text-primary); }
+  td.num, th.num { text-align: right; }
+  td code, .cls { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  .table-wrap { overflow-x: auto; margin-top: 16px; }
+  .table-wrap table { min-width: 640px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .card { background: var(--surface-2); border-radius: 10px; padding: 12px 14px 8px; }
+  .card h3 { font-size: 14px; margin: 0; }
+  .card .delta { color: var(--text-secondary); font-size: 13px; margin: 2px 0 4px; }
+  svg { display: block; width: 100%; overflow: visible; }
+  svg text { fill: var(--text-secondary); font-size: 12px; }
+  svg text.ink { fill: var(--text-primary); }
+  svg .grid { stroke: var(--grid); stroke-width: 1; }
+  svg .zero { stroke: var(--axis); stroke-width: 1; }
+  .hit { fill: transparent; cursor: default; }
+  .hit:focus { outline: none; }
+  .mark-hover { filter: brightness(1.15); }
+  input[type=search] {
+    width: 100%; max-width: 360px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--axis);
+    background: var(--surface-1); color: var(--text-primary); font: inherit; margin: 4px 0 12px;
+  }
+  pre { background: var(--surface-2); padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
+  #tip {
+    position: fixed; pointer-events: none; z-index: 10; display: none; max-width: 360px;
+    background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--axis);
+    border-radius: 6px; padding: 6px 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); font-size: 13px;
+  }
+  #tip .v { font-weight: 650; font-variant-numeric: tabular-nums; }
+  #tip .l { color: var(--text-secondary); }
+  #tip .row { display: flex; align-items: center; gap: 6px; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="tip" role="status"></div>
+<script id="data" type="application/json">/*@DATA@*/null</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const SVG = "http://www.w3.org/2000/svg";
+const app = document.getElementById("app");
+const tip = document.getElementById("tip");
+const A = D.variants[0], B = D.variants[1];
+const sideName = s => (s === "A" ? "A " + A.name : "B " + B.name);
+const color = s => (s === "A" ? "var(--series-a)" : "var(--series-b)");
+
+function fmt(v, digits) {
+  if (v === null || v === undefined || Number.isNaN(v)) return "";
+  return v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+function signed(v, digits) { return (v > 0 ? "+" : "") + fmt(v, digits); }
+function h(tag, attrs, text) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function s(tag, attrs, text) {
+  const e = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function niceTicks(min, max, count) {
+  const span = max - min || Math.abs(max) || 1;
+  const step0 = span / Math.max(1, count);
+  const mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(st => st >= step0) || 10 * mag;
+  const ticks = [];
+  for (let t = Math.ceil(min / step) * step; t <= max + step * 1e-9; t += step) ticks.push(+t.toFixed(10));
+  return { ticks, step };
+}
+function decimals(step) { return step >= 1 ? 0 : Math.min(4, Math.ceil(-Math.log10(step))); }
+
+// tooltip: value leads, label follows; series keyed by a short line in its color
+function showTip(evt, rows) {
+  tip.replaceChildren();
+  for (const r of rows) {
+    const row = h("div", { class: "row" });
+    if (r.side) {
+      const key = h("span", { class: "key" });
+      key.style.background = color(r.side);
+      row.append(key);
+    }
+    row.append(h("span", { class: "v" }, r.value));
+    if (r.label) row.append(h("span", { class: "l" }, r.label));
+    tip.append(row);
+  }
+  tip.style.display = "block";
+  const x = evt.clientX ?? (evt.target.getBoundingClientRect().left + 10);
+  const y = evt.clientY ?? (evt.target.getBoundingClientRect().top);
+  const w = tip.offsetWidth, hgt = tip.offsetHeight;
+  tip.style.left = Math.min(window.innerWidth - w - 8, x + 14) + "px";
+  tip.style.top = Math.max(8, y - hgt - 10) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+function hover(el, rows, mark) {
+  el.setAttribute("tabindex", "0");
+  const on = e => { showTip(e, rows); if (mark) mark.classList.add("mark-hover"); };
+  const off = () => { hideTip(); if (mark) mark.classList.remove("mark-hover"); };
+  el.addEventListener("pointermove", on);
+  el.addEventListener("pointerleave", off);
+  el.addEventListener("focus", on);
+  el.addEventListener("blur", off);
+}
+
+// sortable table; columns: {key, label, num, digits, render}
+function table(columns, rows, opts) {
+  const wrap = h("div", { class: "table-wrap" });
+  const t = h("table");
+  const thead = h("thead"), tr = h("tr"), tbody = h("tbody");
+  let sortKey = null, dir = 1;
+  columns.forEach(c => {
+    const th = h("th", { class: (c.num ? "num " : "") + (c.sort === false ? "" : "sortable"), tabindex: c.sort === false ? "-1" : "0", scope: "col" }, c.label);
+    if (c.sort !== false) {
+      const sort = () => {
+        dir = sortKey === c.key ? -dir : (c.num ? -1 : 1);
+        sortKey = c.key;
+        render();
+      };
+      th.addEventListener("click", sort);
+      th.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sort(); } });
+    }
+    tr.append(th);
+  });
+  thead.append(tr);
+  t.append(thead, tbody);
+  wrap.append(t);
+  let filter = () => true;
+  function render() {
+    let rs = rows.filter(r => filter(r));
+    if (sortKey) {
+      const c = columns.find(x => x.key === sortKey);
+      const val = c.sortValue || (r => r[c.key]);
+      rs = [...rs].sort((x, y) => {
+        const a = val(x), b = val(y);
+        if (a === b) return 0;
+        if (a === null || a === undefined) return 1;
+        if (b === null || b === undefined) return -1;
+        return (a < b ? -1 : 1) * dir;
+      });
+    }
+    tbody.replaceChildren(...rs.map(r => {
+      const row = h("tr");
+      columns.forEach(c => {
+        const td = h("td", { class: c.num ? "num" : "" });
+        if (c.render) c.render(td, r); else td.textContent = c.num ? fmt(r[c.key], c.digits ?? 1) : (r[c.key] ?? "");
+        row.append(td);
+      });
+      return row;
+    }));
+  }
+  render();
+  wrap.setFilter = f => { filter = f; render(); };
+  return wrap;
+}
+
+function statText(st, digits) {
+  if (!st) return "";
+  return st.n < 2 ? fmt(st.mean, digits) : `${fmt(st.mean, digits)} (${fmt(st.min, digits)}–${fmt(st.max, digits)})`;
+}
+const spreadText = { within: "within spread", outside: "outside spread", "n<2": "too few runs" };
+
+// ── header ───────────────────────────────────────────────────────────────────
+app.append(h("h1", {}, D.title));
+app.append(h("p", { class: "sub" }, `Generated ${D.generated} by compare.sh · mode ${D.mode} · window ${D.window} · ` +
+  `${A.runs.length} + ${B.runs.length} runs`));
+const legend = h("div", { class: "legend" });
+for (const v of D.variants) {
+  const item = h("span");
+  const key = h("span", { class: "key rect" });
+  key.style.background = color(v.side);
+  item.append(key, document.createTextNode(`${v.side}: ${v.name}`));
+  legend.append(item);
+}
+app.append(legend);
+if (D.warnings.length) {
+  const w = h("div", { class: "warnings", role: "note" });
+  w.append(h("strong", {}, "Warning: these runs differ in more than the variant"));
+  const ul = h("ul");
+  D.warnings.forEach(x => ul.append(h("li", {}, x)));
+  w.append(ul);
+  app.append(w);
+} else {
+  app.append(h("p", { class: "ok" }, "Setup check: the runs differ only in the variant's Hibernate source."));
+}
+
+app.append(h("h2", {}, "Setup"));
+app.append(table(
+  [{ key: "k", label: "", sort: false }, { key: "a", label: "A: " + A.name, sort: false }, { key: "b", label: "B: " + B.name, sort: false }],
+  [["Hibernate", "hibernate"], ["Value classes", "valueClasses"], ["Quarkus", "quarkus"], ["Preview", "preview"],
+   ["JDK", "jdk"], ["Harness", "harness"]].map(([label, k]) => ({ k: label, a: A[k], b: B[k] }))));
+
+// ── throughput and RSS: one strip plot per metric ────────────────────────────
+const drawers = [];
+if (D.metrics.length) {
+  app.append(h("h2", {}, "Throughput and RSS"));
+  app.append(h("p", { class: "note" }, "Each dot is one run; the line spans min to max and the tick marks the mean. " +
+    "A difference only counts when the two ranges do not overlap."));
+  const cards = h("div", { class: "cards" });
+  app.append(cards);
+  for (const m of D.metrics) {
+    const values = [...m.a.values, ...m.b.values];
+    if (values.every(v => v === values[0])) continue;   // nothing to see; the table below still lists it
+    const card = h("div", { class: "card" });
+    card.append(h("h3", {}, `${m.label} (${m.unit})`));
+    const better = m.deltaPct === null ? "" : ((m.delta > 0) === m.higherIsBetter ? " · better" : (m.delta === 0 ? "" : " · worse"));
+    card.append(h("div", { class: "delta" }, `B vs A: ${m.deltaPct === null ? signed(m.delta, 1) : signed(m.deltaPct, 1) + "%"}` +
+      ` · ${spreadText[m.spread]}${m.spread === "outside" ? better : ""}`));
+    const holder = h("div");
+    card.append(holder);
+    cards.append(card);
+    drawers.push(() => strip(holder, m));
+  }
+}
+
+function strip(holder, m) {
+  const W = Math.max(280, holder.clientWidth || 320), rowH = 34, top = 8, axisH = 22, left = 34, right = 96;
+  const H = top + rowH * 2 + axisH;
+  const all = [...m.a.values, ...m.b.values];
+  let lo = Math.min(...all), hi = Math.max(...all);
+  const pad = (hi - lo) * 0.12 || Math.max(1, Math.abs(hi) * 0.05);
+  lo -= pad; hi += pad;
+  const { ticks, step } = niceTicks(lo, hi, 4);
+  const x = v => left + (v - lo) / (hi - lo) * (W - left - right);
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${m.label}: A ${fmt(m.a.mean, 1)}, B ${fmt(m.b.mean, 1)} ${m.unit}` });
+  ticks.filter(t => t >= lo && t <= hi).forEach(t => {
+    svg.append(s("line", { class: "grid", x1: x(t), x2: x(t), y1: top, y2: top + rowH * 2 }));
+    svg.append(s("text", { x: x(t), y: H - 6, "text-anchor": "middle" }, fmt(t, decimals(step))));
+  });
+  [["A", m.a, m.aRuns], ["B", m.b, m.bRuns]].forEach(([side, st, runs], i) => {
+    const cy = top + rowH * i + rowH / 2;
+    svg.append(s("text", { x: 0, y: cy + 4, class: "ink" }, side));
+    if (st.n > 1) {
+      svg.append(s("line", { x1: x(st.min), x2: x(st.max), y1: cy, y2: cy, stroke: color(side), "stroke-width": 2, "stroke-linecap": "round", opacity: 0.55 }));
+    }
+    svg.append(s("line", { x1: x(st.mean), x2: x(st.mean), y1: cy - 9, y2: cy + 9, stroke: color(side), "stroke-width": 2, "stroke-linecap": "round" }));
+    svg.append(s("text", { x: W - right + 10, y: cy + 4, class: "ink" }, "mean " + fmt(st.mean, 1)));
+    st.values.forEach((v, k) => {
+      const dot = s("circle", { cx: x(v), cy, r: 5, fill: color(side), stroke: "var(--surface-2)", "stroke-width": 2 });
+      const hit = s("circle", { class: "hit", cx: x(v), cy, r: 12, "aria-label": `${sideName(side)} ${runs[k]}: ${fmt(v, 1)} ${m.unit}` });
+      svg.append(dot, hit);
+      hover(hit, [{ side, value: `${fmt(v, 1)} ${m.unit}`, label: `${sideName(side)} · ${runs[k]}` }], dot);
+    });
+  });
+  holder.replaceChildren(svg);
+}
+
+if (D.metrics.length) {
+  app.append(table([
+    { key: "label", label: "Metric", render: (td, r) => { td.textContent = `${r.label} (${r.unit})`; } },
+    { key: "a", label: "A", num: true, sortValue: r => r.a.mean, render: (td, r) => { td.textContent = statText(r.a, 1); } },
+    { key: "b", label: "B", num: true, sortValue: r => r.b.mean, render: (td, r) => { td.textContent = statText(r.b, 1); } },
+    { key: "delta", label: "Δ", num: true, render: (td, r) => { td.textContent = signed(r.delta, 1); } },
+    { key: "deltaPct", label: "Δ %", num: true, render: (td, r) => { td.textContent = r.deltaPct === null ? "" : signed(r.deltaPct, 1) + "%"; } },
+    { key: "spread", label: "Spread", render: (td, r) => { td.textContent = spreadText[r.spread]; } },
+  ], D.metrics));
+}
+
+// ── allocations per request: diverging bars B − A ────────────────────────────
+const alloc = D.allocations;
+if (alloc.rows && alloc.rows.length) {
+  app.append(h("h2", {}, "Allocations per request"));
+  app.append(h("p", { class: "note" }, `Instances allocated between the two Epsilon heap dumps, per request ` +
+    `(${D.window === "steady" ? "load phase only" : "warm-up and load"}). All instances per request: ` +
+    `A ${fmt(alloc.totalA, 1)}, B ${fmt(alloc.totalB, 1)}. Watched classes first, then the largest changes of ` +
+    `${alloc.classesCompared} classes. Bars show B − A.`));
+  const lg = h("div", { class: "legend" });
+  [["B", "more in B"], ["A", "more in A"]].forEach(([side, text]) => {
+    const item = h("span"), key = h("span", { class: "key rect" });
+    key.style.background = color(side);
+    item.append(key, document.createTextNode(text));
+    lg.append(item);
+  });
+  app.append(lg);
+  const search = h("input", { type: "search", placeholder: "Filter classes, e.g. Integer or org.hibernate", "aria-label": "Filter classes" });
+  app.append(search);
+  const holder = h("div");
+  app.append(holder);
+  let filterText = "";
+  const rows = alloc.rows.filter(r => !r.missing);
+  drawers.push(() => bars(holder, rows.filter(r => r.class.toLowerCase().includes(filterText))));
+  const tbl = table([
+    { key: "class", label: "Class", render: (td, r) => { const c = h("span", { class: "cls" }, r.class); if (r.watched) c.style.fontWeight = "650"; td.append(c); if (r.watched) td.append(document.createTextNode(" (watched)")); } },
+    { key: "a", label: "A", num: true, sortValue: r => r.a?.mean, render: (td, r) => { td.textContent = r.missing ? "0" : statText(r.a, 3); } },
+    { key: "b", label: "B", num: true, sortValue: r => r.b?.mean, render: (td, r) => { td.textContent = r.missing ? "0" : statText(r.b, 3); } },
+    { key: "delta", label: "Δ", num: true, sortValue: r => r.delta, render: (td, r) => { td.textContent = r.missing ? "" : signed(r.delta, 3); } },
+    { key: "deltaPct", label: "Δ %", num: true, render: (td, r) => { td.textContent = r.missing ? "" : (r.deltaPct !== null ? signed(r.deltaPct, 1) + "%" : (r.delta === 0 ? "" : "new")); } },
+    { key: "spread", label: "Spread", render: (td, r) => { td.textContent = r.missing ? "not allocated" : spreadText[r.spread]; } },
+  ], alloc.rows);
+  app.append(tbl);
+  search.addEventListener("input", () => {
+    filterText = search.value.trim().toLowerCase();
+    tbl.setFilter(r => r.class.toLowerCase().includes(filterText));
+    drawers.forEach(d => d());
+  });
+}
+
+function bars(holder, rows) {
+  const W = Math.max(320, holder.clientWidth || 640), rowH = 26, top = 6, axisH = 24;
+  if (!rows.length) { holder.replaceChildren(h("p", { class: "note" }, "No class matches the filter.")); return; }
+  const labelW = Math.min(Math.round(W * 0.40), 360), gap = 60, right = 60;
+  const H = top + rowH * rows.length + axisH;
+  const m = Math.max(...rows.map(r => Math.abs(r.delta))) || 1;
+  const lo = -m * 1.05, hi = m * 1.05;
+  const x = v => labelW + gap + (v - lo) / (hi - lo) * (W - labelW - gap - right);
+  const { ticks, step } = niceTicks(lo, hi, 4);
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Allocations per request, B minus A, per class" });
+  ticks.forEach(t => {
+    svg.append(s("line", { class: t === 0 ? "zero" : "grid", x1: x(t), x2: x(t), y1: top, y2: top + rowH * rows.length }));
+    svg.append(s("text", { x: x(t), y: H - 6, "text-anchor": "middle" }, signed(t, decimals(step))));
+  });
+  const maxChars = Math.max(8, Math.floor((labelW - 8) / 7.2));
+  let lastWatched = -1;
+  rows.forEach((r, i) => { if (r.watched) lastWatched = i; });
+  rows.forEach((r, i) => {
+    const cy = top + rowH * i + rowH / 2;
+    const name = r.class.length > maxChars ? "…" + r.class.slice(r.class.length - maxChars + 1) : r.class;
+    const label = s("text", { x: 0, y: cy + 4, class: "ink", "font-weight": r.watched ? 650 : 400 }, name);
+    svg.append(label);
+    const x0 = x(0), x1 = x(r.delta), dirn = Math.sign(r.delta), t = 7, rad = 4;
+    if (dirn !== 0) {
+      const xa = Math.min(x0, x1), xb = Math.max(x0, x1), w = Math.max(xb - xa, 1);
+      const rr = Math.min(rad, w);
+      // square at the zero baseline, rounded at the data end
+      const d = dirn > 0
+        ? `M${xa},${cy - t} H${xb - rr} Q${xb},${cy - t} ${xb},${cy - t + rr} V${cy + t - rr} Q${xb},${cy + t} ${xb - rr},${cy + t} H${xa} Z`
+        : `M${xb},${cy - t} H${xa + rr} Q${xa},${cy - t} ${xa},${cy - t + rr} V${cy + t - rr} Q${xa},${cy + t} ${xa + rr},${cy + t} H${xb} Z`;
+      const bar = s("path", { d, fill: color(dirn > 0 ? "B" : "A") });
+      svg.append(bar);
+      svg.append(s("text", { x: x1 + dirn * 6, y: cy + 4, "text-anchor": dirn > 0 ? "start" : "end", class: "ink" }, signed(r.delta, 3)));
+      const hit = s("rect", { class: "hit", x: labelW - 10, y: cy - rowH / 2, width: W - labelW + 10, height: rowH, "aria-label": `${r.class}: A ${fmt(r.a.mean, 3)}, B ${fmt(r.b.mean, 3)} per request` });
+      svg.append(hit);
+      hover(hit, [
+        { value: signed(r.delta, 3) + " per request", label: r.class },
+        { side: "A", value: fmt(r.a.mean, 3), label: sideName("A") },
+        { side: "B", value: fmt(r.b.mean, 3), label: sideName("B") },
+      ], bar);
+    } else {
+      svg.append(s("text", { x: x0 + 6, y: cy + 4 }, "no change"));
+    }
+    if (i === lastWatched && i < rows.length - 1) {
+      svg.append(s("line", { class: "grid", x1: 0, x2: W, y1: cy + rowH / 2, y2: cy + rowH / 2 }));
+    }
+  });
+  holder.replaceChildren(svg);
+}
+
+// ── bpf and runs ─────────────────────────────────────────────────────────────
+if (D.bpf) {
+  app.append(h("h2", {}, "bpf allocation diff"));
+  app.append(h("pre", {}, D.bpf));
+}
+app.append(h("h2", {}, "Runs"));
+app.append(table([
+  { key: "side", label: "Side" },
+  { key: "id", label: "Run", render: (td, r) => { td.append(h("span", { class: "cls", title: r.dir }, r.id)); } },
+  { key: "durationMin", label: "Minutes", num: true, digits: 1 },
+  { key: "requests", label: "Requests", num: true, digits: 0 },
+  { key: "throughput", label: "Throughput (req/s)", num: true, digits: 1 },
+  { key: "rssLoad", label: "RSS after load (MiB)", num: true, digits: 1 },
+].filter(c => !c.num || D.runs.some(r => r[c.key] !== null && r[c.key] !== undefined)), D.runs));
+
+function drawAll() { drawers.forEach(d => d()); }
+drawAll();
+let resizeTimer = null;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(drawAll, 100); });
+</script>
+</body>
+</html>

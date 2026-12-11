@@ -1,0 +1,17 @@
+{
+  "timing": {"start": "2026-12-11T10:00:00Z", "stop": "2026-12-11T10:05:00Z"},
+  "results": {
+    "quarkus3-jvm": {
+      "startup": {"timings": [306], "avStartTime": 306},
+      "rss": {"startup": [99.8], "firstRequest": [138.0], "avStartupRss": 99.8, "avFirstRequestRss": 138.0},
+      "load": {
+        "throughput": [15600.0], "rss": [371.0], "throughputDensity": [42.05],
+        "connectionErrors": [0], "requestTimeouts": [0], "appErrors": [0], "app4xxErrors": [0], "app5xxErrors": [0],
+        "avThroughput": 15600.0, "avMaxRss": 371.0, "maxThroughputDensity": 42.05,
+        "avConnectionErrors": 0, "avRequestTimeouts": 0, "avAppErrors": 0, "avApp4xxErrors": 0, "avApp5xxErrors": 0
+      }
+    }
+  },
+  "config": {"note": "fixture"},
+  "env": {}
+}
