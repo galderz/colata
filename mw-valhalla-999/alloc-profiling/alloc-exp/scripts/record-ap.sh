@@ -11,6 +11,7 @@ SCEN="$1"; MODE="$2"; ITERS="${3:-50}"
 OUTDIR="$TARGET/ap"; mkdir -p "$OUTDIR"
 OUT="$OUTDIR/$SCEN-$MODE.jfr"
 set -x
+# shellcheck disable=SC2046  # mode_flags prints no flag or one: word splitting wanted
 "$JAVA" $(mode_flags "$MODE") "${COMMON_FLAGS[@]}" \
   -agentpath:"$ASPROF_LIB"=start,event=alloc,alloc=128k,cstack=vmx,file="$OUT" \
   -cp "$CLASSES" ValueAllocs "$SCEN" "$ITERS"

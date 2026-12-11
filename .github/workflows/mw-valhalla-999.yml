@@ -1,0 +1,27 @@
+# Conventions and tests of mw-valhalla-999 (see mw-valhalla-999/CONVENTIONS.md), on every push or pull request
+# that touches the folder. Needs only a JDK 25, shellcheck and Maven (to fetch jjq and jol-cli).
+name: mw-valhalla-999 checks
+
+on:
+  push:
+    paths:
+      - 'mw-valhalla-999/**'
+      - '.github/workflows/mw-valhalla-999.yml'
+  pull_request:
+    paths:
+      - 'mw-valhalla-999/**'
+      - '.github/workflows/mw-valhalla-999.yml'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the README Status check compares commit dates
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: tools/check.sh --ci
+        run: JAVA_25_HOME="$JAVA_HOME" MW_NO_HOOK=1 mw-valhalla-999/tools/check.sh --ci

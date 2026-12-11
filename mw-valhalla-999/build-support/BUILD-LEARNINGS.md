@@ -1,6 +1,9 @@
-# Valhalla Preview Build Issues
+# Build learnings: Hibernate ORM and Quarkus on the Valhalla JDK
 
-Status: **Full pipeline working** — Hibernate ORM → Quarkus → Sample App → Runtime verification
+What broke while building Hibernate ORM and Quarkus with `--enable-preview` on the snapshot JDK (JEP 401), why,
+and how `build.sh` works around it. Formerly `ISSUES.md`. Issues 1–8 come from building the preview pipeline
+(Hibernate → Quarkus → quickstart → runtime check); issue 9 from the identity-vs-value study of December 2026.
+`build.sh` applies every fix below; this file explains them.
 
 ## Environment
 
@@ -8,13 +11,14 @@ Status: **Full pipeline working** — Hibernate ORM → Quarkus → Sample App �
 |-----------|---------------|
 | JDK 25 (standard) | `$JAVA_25_HOME` → `/usr/lib/jvm/java-25` |
 | JDK 28 (Valhalla, compiler) | `$JAVA_28_HOME` → `~/src/jdk/build/release-linux-x86_64/images/jdk` |
-| Hibernate ORM | `7.4.5.Final-custom` (tag `7.4.5`, preview branch) |
+| Hibernate ORM | `<version>-<variant>`, e.g. `8.0.0.CR1-baseline` (tag matching Quarkus' `hibernate-orm.version`, or the variant's `HIBERNATE_REF`); issues 1–8 were found on `7.4.5.Final-custom` |
 | Quarkus | `999-SNAPSHOT` |
 | Gradle | 9.5.0 |
 | bnd (OSGi) plugin | 7.2.1 |
 | ASM | 9.10.1 |
 
-Build command: `./build-custom-hibernate-quarkus.sh --with-preview`
+Build command: `./build.sh --variant <name>` with `LIB_PREVIEW=true` in the variant (pre-reorg:
+`build-custom-hibernate-quarkus.sh --with-preview`, archived in `archive-2026-12-pre-reorg/`).
 
 ---
 
@@ -120,7 +124,7 @@ approaches were tried:
 ### Fix Applied — Binary Patch of bnd Jar
 
 The fix patches `StackMapTableAttribute.class` directly in the cached bnd jars.
-This is implemented in [`patch-bnd-stackmap.sh`](patch-bnd-stackmap.sh), which
+This is implemented in [`patch-bnd-stackmap.sh`](patches/patch-bnd-stackmap.sh), which
 is called automatically by the build script when `--with-preview` is used.
 
 #### What the patch changes
@@ -141,7 +145,7 @@ the constant pool and method descriptors, not stack map frame contents.
 
 #### How the patch is applied
 
-The script ([`patch-bnd-stackmap.sh`](patch-bnd-stackmap.sh)) performs these
+The script ([`patch-bnd-stackmap.sh`](patches/patch-bnd-stackmap.sh)) performs these
 steps:
 
 1. **Locate** all `biz.aQute.bnd.util-*.jar` files under
@@ -177,15 +181,15 @@ The script is idempotent.  On subsequent runs it detects that all jars are
 already patched and exits immediately:
 
 ```
-$ ./patch-bnd-stackmap.sh
+$ build-support/patches/patch-bnd-stackmap.sh
     All bnd util jars already patched. Nothing to do.
 ```
 
 #### Manual usage
 
 ```bash
-./patch-bnd-stackmap.sh              # uses $JAVA_25_HOME or $JAVA_HOME
-./patch-bnd-stackmap.sh /path/to/jdk # explicit JDK for compilation
+build-support/patches/patch-bnd-stackmap.sh              # uses $JAVA_25_HOME or $JAVA_HOME
+build-support/patches/patch-bnd-stackmap.sh /path/to/jdk # explicit JDK for compilation
 ```
 
 ### Long-Term Fix
@@ -218,7 +222,7 @@ with major version 72, which the descriptor generator does not recognize.
 
 ### Fix Applied
 
-Added to [`enable-preview.gradle`](enable-preview.gradle):
+Added to [`enable-preview.gradle`](gradle/enable-preview.gradle):
 
 ```groovy
 project.tasks.matching { it.name == 'generateMavenPluginDescriptor' }.configureEach {
@@ -454,7 +458,7 @@ athrow             ; otherwise, throw
 ### Fix Applied — Binary Patch of ASM Jar
 
 The fix patches `ClassReader.class` directly in the cached ASM jars.  This is
-implemented in [`patch-asm-classreader.sh`](patch-asm-classreader.sh), which is
+implemented in [`patch-asm-classreader.sh`](patches/patch-asm-classreader.sh), which is
 called automatically by the build script when `--with-preview` is used.
 
 #### What the patch changes
@@ -472,7 +476,7 @@ The bytecode sequence `0x10 0x47 0xA4` (`bipush 71`, `if_icmple`) becomes
 
 #### How the patch is applied
 
-The script ([`patch-asm-classreader.sh`](patch-asm-classreader.sh)) performs
+The script ([`patch-asm-classreader.sh`](patches/patch-asm-classreader.sh)) performs
 these steps:
 
 1. **Locate** all `asm-*.jar` files under `~/.m2/repository/org/ow2/asm/`
@@ -496,14 +500,14 @@ The script is idempotent.  On subsequent runs it detects that all jars are
 already patched and exits immediately:
 
 ```
-$ ./patch-asm-classreader.sh
+$ build-support/patches/patch-asm-classreader.sh
     All ASM jars already patched (or max version >= 72). Nothing to do.
 ```
 
 #### Manual usage
 
 ```bash
-./patch-asm-classreader.sh  # no arguments needed
+build-support/patches/patch-asm-classreader.sh  # M2_REPO defaults to ~/.m2/repository
 ```
 
 ### Long-Term Fix
@@ -565,25 +569,55 @@ $JAVA_28_HOME/bin/java --enable-preview -jar target/quarkus-app/quarkus-run.jar
 
 ---
 
+## Issue 9 — Preview class files without value classes; stale preview jars (CHECKED)
+
+**Phase:** any build with `--enable-preview`, and every later build that reuses `~/.m2`
+
+### Symptom
+
+An identity build (no preview) of the benchmark app failed with `uses preview features of Java SE 28`, although
+the Hibernate source had no value classes. The jars in `~/.m2` came from an earlier preview build:
+`hibernate-core` had 2,496 of 9,327 class files with minor version 65535, `quarkus-hibernate-orm` 56 of 190, plus
+the Panache modules.
+
+### Root Cause
+
+Compiling with `--enable-preview` marks a class file as preview-dependent (minor version 65535) whenever javac
+considers it to use a preview feature, even without value classes in the source. Such a class file can only be
+loaded, and only be compiled against, with `--enable-preview`. Since every build installs into the same `~/.m2`,
+a later non-preview build of the app silently picks up whatever preview jars are there.
+
+### Fix Applied
+
+`build.sh` counts preview class files in `hibernate-core` and `quarkus-hibernate-orm` after every build
+(`tools/ClassVersions.java`) and fails when a variant with `LIB_PREVIEW=false` has any. `run-benchmark.sh`
+refuses to run a variant whose Hibernate version the installed Quarkus BOM does not reference.
+
+---
+
 ## Summary
 
 | # | Issue | Phase | Status | Fix |
 |---|-------|-------|--------|-----|
-| 1 | bnd `StackMapTableAttribute` — frame type 246 | Hibernate build | ✅ Fixed | [`patch-bnd-stackmap.sh`](patch-bnd-stackmap.sh) |
-| 2 | Maven plugin descriptor — class version 72 | Hibernate build | ✅ Fixed | [`enable-preview.gradle`](enable-preview.gradle) |
+| 1 | bnd `StackMapTableAttribute` — frame type 246 | Hibernate build | ✅ Fixed | [`patch-bnd-stackmap.sh`](patches/patch-bnd-stackmap.sh) |
+| 2 | Maven plugin descriptor — class version 72 | Hibernate build | ✅ Fixed | [`enable-preview.gradle`](gradle/enable-preview.gradle) |
 | 3 | `--enable-preview` + `--release 21` conflict | Quarkus build | ✅ Fixed | Build only hibernate-orm dependents |
 | 4 | impsort JavaParser — no `JAVA_28` level | Quarkus build | ✅ Fixed | `-Dformat.skip=true` |
 | 5 | Annotation processor preview class loading | Quarkus build | ✅ Fixed | `MAVEN_OPTS=--enable-preview`, no fork |
 | 6 | Kotlin modules incompatible with preview | Quarkus build | ⚠️ Excluded | `-pl !...` exclusions |
-| 7 | ASM `ClassReader` — class version 72 | Sample app build | ✅ Fixed | [`patch-asm-classreader.sh`](patch-asm-classreader.sh) |
-| 8 | Sample app compilation & runtime | Sample app | ✅ Fixed | JDK 28 + `--enable-preview` + `-DskipTests` |
+| 7 | ASM `ClassReader` — class version 72 | Sample app build | ✅ Fixed | [`patch-asm-classreader.sh`](patches/patch-asm-classreader.sh) |
+| 8 | Sample app compilation & runtime | Sample app | ✅ Fixed | JDK 28 + `--enable-preview` |
+| 9 | Preview class files without value classes; stale jars in `~/.m2` | Any build | ✅ Checked | `build.sh` verify step 2 (`ClassVersions.java`) |
 
 ### File inventory
 
 | File | Purpose |
 |------|---------|
-| [`build-custom-hibernate-quarkus.sh`](build-custom-hibernate-quarkus.sh) | Main build orchestration script |
-| [`enable-preview.gradle`](enable-preview.gradle) | Gradle init script for JDK 28 preview compilation |
-| [`patch-bnd-stackmap.sh`](patch-bnd-stackmap.sh) | Idempotent patch for bnd OSGi plugin (Issue 1) |
-| [`patch-asm-classreader.sh`](patch-asm-classreader.sh) | Idempotent patch for ASM ClassReader (Issue 7) |
-| [`ISSUES.md`](ISSUES.md) | This document |
+| [`../build.sh`](../build.sh) | Build orchestration: Hibernate, Quarkus, verification, per variant |
+| [`hibernate.sh`](hibernate.sh), [`quarkus.sh`](quarkus.sh), [`verify.sh`](verify.sh) | The three steps of `build.sh` |
+| [`gradle/enable-preview.gradle`](gradle/enable-preview.gradle) | Gradle init script for JDK 28 preview compilation (issue 2) |
+| [`patches/patch-bnd-stackmap.sh`](patches/patch-bnd-stackmap.sh) | Idempotent patch for the bnd OSGi plugin (issue 1) |
+| [`patches/download-bnd.sh`](patches/download-bnd.sh) | Puts the bnd jar into the Gradle cache so that it can be patched |
+| [`patches/patch-asm-classreader.sh`](patches/patch-asm-classreader.sh) | Idempotent patch for ASM ClassReader (issue 7) |
+| [`verify-app/`](verify-app/) | Files laid over the quickstart for the runtime checks |
+| `BUILD-LEARNINGS.md` | This document |

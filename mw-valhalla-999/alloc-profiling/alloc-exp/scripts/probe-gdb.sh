@@ -13,6 +13,7 @@ RAW="$OUTDIR/$SCEN-$MODE.raw"
 # let gdb find libjvm.debuginfo via its .gnu_debuglink: <debug-dir>/<dir of libjvm.so>/libjvm.debuginfo
 DBG="$TARGET/.debug"; mkdir -p "$DBG$(dirname "$(realpath "$LIBJVM")")"
 ln -sf "$LIBJVM_DEBUGINFO" "$DBG$(dirname "$(realpath "$LIBJVM")")/libjvm.debuginfo"
+# shellcheck disable=SC2046  # mode_flags prints no flag or one: word splitting wanted
 PROBE_OFFSETS="$TARGET/offsets.env" PROBE_OUT="$RAW" \
 timeout "${PROBE_TIMEOUT:-300}" gdb -q -batch -nx -ex "set debuginfod enabled off" -ex "set debug-file-directory $DBG" \
   -ex "set pagination off" -ex "set breakpoint pending on" \

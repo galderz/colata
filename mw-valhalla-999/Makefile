@@ -1,4 +1,8 @@
-CLASS ?= Test
+# Reproducers: make run CLASS=ParentInfoValue PREVIEW=true (sources in reproducers/)
+# Snapshot JDK:  CONF=release make configure images
+# Checks:        make check
+CLASS ?= ParentInfoIdentity
+REPRODUCERS := reproducers
 # ID ?= ...
 JDK_HOME ?= $(HOME)/src/jdk
 
@@ -96,12 +100,17 @@ call_java += $(java)
 run: clear-logs $(java)
 > $(call_java) \
 >   $(jvm_args) \
->   $(shell pwd)/$(CLASS).java
+>   $(shell pwd)/$(REPRODUCERS)/$(CLASS).java
 .PHONY: run
 
 compile-run: clear-logs $(java)
-> $(javac) $(javac_args) -d target $(CLASS).java
+> $(javac) $(javac_args) -d target $(REPRODUCERS)/$(CLASS).java
 > $(call_java) \
 >   $(jvm_args) \
 >   -cp target $(CLASS)
 .PHONY: compile-run
+
+# Conventions and tests of this folder (CONVENTIONS.md); also run by the pre-commit hook and CI
+check:
+> tools/check.sh
+.PHONY: check

@@ -91,5 +91,5 @@ Valhalla). async-profiler `~/src/async-profiler` 642ab2e built in `build/` (rele
 attach). Raw data: `~/e2e-runs/ap-1`, `~/e2e-runs/ap-2` (JFR, collapsed stacks, run.log with `asprof metrics`),
 `~/e2e-runs/bpf-2` (exact counts for comparison). Scripts: `../archive-2026-12-boxed-allocs/compare-bpf-ap.py`,
 `spring-quarkus-perf-comparison/scripts/perf-lab/scripts/async-profiler/{JfrAllocCollapsed.java,ap-alloc-report.py}`.
-Clean up benchmark processes between runs (`../run-support/cleanup.sh`; see `../alloc-profiling/bpf.md`; never `pkill -f` a
+Clean up benchmark processes between runs (`../tools/cleanup.sh`; see `../alloc-profiling/bpf.md`; never `pkill -f` a
 pattern that appears in your own command line). Local commits are fine; don't push or open issues/PRs unless asked.

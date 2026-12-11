@@ -16,7 +16,7 @@ Pi loads this file when it is started in this folder or below. Start agents here
 
 - Entry points: `build.sh`, `run-benchmark.sh`, `compare.sh`, and the `Makefile` (snapshot JDK:
   `CONF=release make configure images`; reproducers: `make run CLASS=...`).
-- Settings: `config/variants/`, `config/envs/`. Helpers: `build-support/`, `run-support/`.
+- Settings: `config/variants/`, `config/envs/`. Helpers: `build-support/`, `tools/`.
 - Allocation profiling: `alloc-profiling/` (Epsilon, bpf, async-profiler; read its README first).
 - Repo checks and Java tools: `tools/`. Committed reports: `results/`. Handoff notes for open threads: `context/`.
 
@@ -31,8 +31,11 @@ Pi loads this file when it is started in this folder or below. Start agents here
   commit text summaries under `results/<investigation>/`.
 - Never `git reset --hard`, `git clean` or check out over uncommitted work in `~/src/jdk`, `~/src/hibernate-orm`,
   `~/src/quarkus` or `~/src/spring-quarkus-perf-comparison`. Stop and ask.
-- Stop leftover benchmark processes with `run-support/cleanup.sh`, never with `pkill -f` typed on a command line.
+- Make Hibernate and Quarkus changes in `~/src/hibernate-orm` / `~/src/quarkus` and commit them: `build.sh` builds
+  committed state only, in worktrees under `$WORKTREES` that it owns. Never edit those worktrees.
+- Stop leftover benchmark processes with `tools/cleanup.sh`, never with `pkill -f` typed on a command line.
 - Throughput and RSS come from `perf` runs only; profiled and Epsilon runs distort both.
 - Run `tools/check.sh` before every commit and fix what it reports.
+- When an investigation closes, follow the "Close an investigation" rule in `CONVENTIONS.md`.
 - At the end of a session: update the Status section of `README.md` (date and next step), update or add a file in
   `context/`, run `tools/check.sh`, commit, and tell the user what is not pushed.

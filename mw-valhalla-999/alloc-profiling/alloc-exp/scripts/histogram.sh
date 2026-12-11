@@ -11,6 +11,7 @@ OUT="$TARGET/histogram.txt"
   printf "%-12s %-9s %15s %15s\n" scenario mode "Integer objs" "Integer bytes"
   for s in "${SCENARIOS[@]}"; do
     for m in "${MODES[@]}"; do
+      # shellcheck disable=SC2046  # mode_flags prints no flag or one: word splitting wanted
       line=$("$JAVA" $(mode_flags $m) "${COMMON_FLAGS[@]}" -cp "$CLASSES" ValueAllocs "$s" "$ITERS" | grep "histogram: java.lang.Integer ")
       objs=$(sed -E 's/.*instances=([0-9,]+).*/\1/' <<<"$line"); bytes=$(sed -E 's/.*bytes=([0-9,]+).*/\1/' <<<"$line")
       printf "%-12s %-9s %15s %15s\n" "$s" "$m" "$objs" "$bytes"

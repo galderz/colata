@@ -1,3 +1,4 @@
+# shellcheck shell=bash disable=SC2034,SC2054  # sourced: the variables are used by the scripts that source it
 # Common settings, sourced by every script. Override any variable from the environment.
 EXP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # Under sudo (the BPF probe), $HOME is root's; default paths are relative to the invoking user's home.
