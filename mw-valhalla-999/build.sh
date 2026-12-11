@@ -116,8 +116,8 @@ fi
 started="$(date -Is)"
 SECONDS=0
 if has_step jdk; then
-    info "jdk: CONF=release make configure images"
-    (cd "$MW_HOME" && CONF=release make configure images)
+    info "jdk: CONF=release make configure images (JDK_HOME=$JDK_REPO)"
+    (cd "$MW_HOME" && CONF=release make configure images JDK_HOME="$JDK_REPO")
 fi
 has_step hibernate && build_hibernate
 has_step quarkus && build_quarkus

@@ -65,7 +65,7 @@ if [[ "$mode" == bpf ]]; then
         db=()
         for d in "${a[@]}"; do da+=("$d/harness"); done
         for d in "${b[@]}"; do db+=("$d/harness"); done
-        "$JAVA_25_HOME/bin/java" "$diff_tool" "$(join_dirs "${da[@]}")" "$(join_dirs "${db[@]}")" \
+        "$JAVA_25_HOME/bin/java" -cp "$("$MW_HOME/tools/jjq.sh")" "$diff_tool" "$(join_dirs "${da[@]}")" "$(join_dirs "${db[@]}")" \
             --labels "$name_a,$name_b" > "$out/bpf-alloc-diff.txt"
         extra+=(--bpf-report "$out/bpf-alloc-diff.txt")
     else
