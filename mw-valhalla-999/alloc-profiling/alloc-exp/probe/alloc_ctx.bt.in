@@ -52,7 +52,7 @@ uprobe:@LIBJVM@:_ZN13InstanceKlass17allocate_instanceEP10JavaThread /pid == cpid
   @alloc[$ctx, $name] = count();
   if ($ctx == "C2  OptoRuntime::new_instance_C") {
     // _last_Java_sp points at the C2 runtime stub frame (frame size 2 words on x86_64);
-    // the return pc into the calling C2 nmethod is right above it. probe/probe-report.py maps it
+    // the return pc into the calling C2 nmethod is right above it. probe/ProbeReport.java maps it
     // to a compiled method using /tmp/perf-<pid>.map (-XX:+DumpPerfMapAtExit).
     @c2_site[$name, *(uint64 *)(*(uint64 *)(arg1 + @THREAD_LAST_JAVA_SP@) + 8)] = count();
   }

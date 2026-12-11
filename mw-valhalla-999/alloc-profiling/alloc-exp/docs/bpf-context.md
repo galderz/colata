@@ -192,7 +192,7 @@ Files:
   by `scripts/probe-bpf.sh`, which writes `target/probe-bpf/alloc_ctx.bt`.
 - `scripts/offsets.sh`: reads the struct offsets from the debuginfo with gdb (~80 s). Output goes to
   `target/offsets.env`, which is cached while it is newer than `libjvm.so`.
-- `probe/probe-report.py`: turns the raw map dump into a report and resolves C2 return pcs with the
+- `probe/ProbeReport.java` (formerly `probe-report.py`): turns the raw map dump into a report and resolves C2 return pcs with the
   perf map.
 
 Mechanism:
@@ -234,7 +234,7 @@ Mechanism:
 6. The JVM is started through `bpftrace -c`, and every probe filters on `pid == cpid`. Uprobes attach
    by file path, so without the filter every JVM using that `libjvm.so` would be traced.
 
-Raw output format (also produced by the gdb stand-in; parsed by `probe-report.py`):
+Raw output format (also produced by the gdb stand-in; parsed by `ProbeReport.java`):
 ```
 @alloc[<context>, <class/with/slashes>]: <count>
 @c2_site[<class>, <decimal pc>]: <count>
@@ -288,12 +288,12 @@ Hypotheses, by the step that fails first:
 | 1 | symbol or debug-info parsing of the large C++ `libjvm.so` (bpftrace may parse DWARF/BTF for uprobe argument types if it finds debug info through `.gnu_debuglink`, e.g. when `libjvm.debuginfo` sits next to `libjvm.so` or is installed system-wide) | attach by address instead of name: `uprobe:<lib>:0x<offset>` with the offset from `nm`; make sure no `libjvm.debuginfo` is beside the probed `libjvm.so` (`offsets.sh` can read it from elsewhere via `LIBJVM_DEBUGINFO`); newer bpftrace |
 | 2 | `-c` handling with a long command line | start the JVM separately and use `bpftrace -p <pid>`, replacing `cpid` with the pid (the JVM then needs to wait before allocating; e.g. add a `Thread.sleep` or attach early during start-up) |
 | 3 | user-pointer reads in uprobe context | explicit `uptr(...)` around the pointers, e.g. `*uptr((uint64 *)(arg0 + 24))` |
-| 4 | variable-length `str()` with a runtime length | fixed `str($sym + 6, 64)` and let `probe-report.py` trim (class names in this experiment are < 64 bytes) |
-| 5 | string values in a per-thread map, string `==`, or uretprobe | replace context strings with integer ids (`@ctx[tid] = 1`) and map ids to labels in `probe-report.py`; if the uretprobe is the problem, drop it and set the context at entry only (each entry overwrites the previous one) |
+| 4 | variable-length `str()` with a runtime length | fixed `str($sym + 6, 64)` and let `ProbeReport.java` trim (class names in this experiment are < 64 bytes) |
+| 5 | string values in a per-thread map, string `==`, or uretprobe | replace context strings with integer ids (`@ctx[tid] = 1`) and map ids to labels in `ProbeReport.java`; if the uretprobe is the problem, drop it and set the context at entry only (each entry overwrites the previous one) |
 | 6 | nested user-pointer read | split into two statements with intermediate variables |
 | 7 only | number of probes or map sizes | run with half of the contexts, then bisect |
 
-Keep changes in `probe/alloc_ctx.bt.in` (and `probe-report.py` if the output format changes). The
+Keep changes in `probe/alloc_ctx.bt.in` (and `ProbeReport.java` if the output format changes). The
 raw format must stay as in section 5 so that the gdb and BPF reports stay comparable.
 
 Acceptance: `sudo JAVA_HOME_EXP=... scripts/probe-bpf.sh cached-call identity` completes and prints

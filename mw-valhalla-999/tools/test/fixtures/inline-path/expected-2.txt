@@ -1,0 +1,11 @@
+9376   4       org.acme.FruitResource::list (88 bytes) (end time: 61.2345 nodes: 2311 live: 2100)
+  @ 22   org.acme.FruitMapper::toDto (40 bytes)   inline (hot)
+    @ 14   java.lang.Long::valueOf (26 bytes)   inline (hot)
+      type profile java/lang/Long -> java/lang/Long (100%)
+      @ 21   java.lang.Long::<init> (10 bytes)   inline (hot)
+  -> 9376 make_not_entrant: reason='unstable_if' action='reinterpret'
+
+9500   4       org.acme.FruitResource::list (88 bytes)
+  @ 22   org.acme.FruitMapper::toDto (40 bytes)   inline (hot)
+    @ 14   java.lang.Long::valueOf (26 bytes)   inline (hot)
+

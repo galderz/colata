@@ -144,7 +144,7 @@ noise.
      wording, and note any bpftrace-version caveats.
    - **`docs/bpf-context.md`:** mark T1/T2/T4 as done, with versions.
    - If `probe/alloc_ctx.bt.in` needed changes, keep the raw output format (section 5 of
-     `bpf-context.md`) so that `probe-report.py` and the gdb probe stay compatible.
+     `bpf-context.md`) so that `ProbeReport.java` and the gdb probe stay compatible.
 6. Optional next steps:
    - T5 in `bpf-context.md`: attribute the shared `ANY` stubs to a tier with the 18-word frame.
    - Apply the JFR/async-profiler flow to the real Hibernate workload (`docs/DETAILS.md` section 5).

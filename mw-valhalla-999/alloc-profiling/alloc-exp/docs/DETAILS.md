@@ -90,7 +90,7 @@ scripts/run-probes-bpf.sh   probe-bpf.sh for the four scenarios shown in the REA
 scripts/bpf-smoke.sh        step-by-step bpftrace checks to find what fails (see docs/bpf-context.md)
 probe/alloc_ctx.bt.in       bpftrace program template used by probe-bpf.sh
 probe/alloc_ctx_gdb.py      gdb Python equivalent used by probe-gdb.sh
-probe/probe-report.py       report for raw probe output (both probes)
+probe/ProbeReport.java      report for raw probe output (both probes; Java port of probe-report.py)
 docs/incus-spawn-feature-request.md   how instances could be allowed to run BPF
 docs/bpf-context.md         BPF background, troubleshooting and task list
 target/                     generated outputs
@@ -274,7 +274,7 @@ The probes answer "which HotSpot entry point allocated this?" with exact counts,
 
 - For C2 allocations the probe also reads the return pc into the calling nmethod: `last_Java_sp[1]`,
   because the C2 runtime stub frame is 2 words on x86_64.
-- `probe-report.py` resolves that pc to the compiled method using `/tmp/perf-<pid>.map`, written by
+- `ProbeReport.java` (port of `probe-report.py`) resolves that pc to the compiled method using `/tmp/perf-<pid>.map`, written by
   `-XX:+DumpPerfMapAtExit`.
 - Only instance allocations are counted (arrays go through other entry points).
 - Struct offsets come from `scripts/offsets.sh`. They differ between builds:

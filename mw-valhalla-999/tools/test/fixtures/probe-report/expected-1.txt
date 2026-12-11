@@ -1,0 +1,23 @@
+Instance allocations by HotSpot entry point (exact counts)
+  C2  OptoRuntime::new_instance_C                        242948   52.2%
+  ANY SharedRuntime::store_value_type_fields_to_buf       103936   22.3%
+  INT InterpreterRuntime::read_flat_field                 61872   13.3%
+  C1  Runtime1::new_instance                              49132   10.5%
+  INT InterpreterRuntime::_new                             7908    1.7%
+
+Top (entry point, class)
+  C2  OptoRuntime::new_instance_C                  java.lang.Integer                          189000
+  ANY SharedRuntime::store_value_type_fields_to_buf java.lang.Integer                          103936
+  INT InterpreterRuntime::read_flat_field          java.lang.Integer                           61872
+  C2  OptoRuntime::new_instance_C                  ValueAllocs$Holder                          50000
+  C1  Runtime1::new_instance                       java.lang.Integer                           49132
+  INT InterpreterRuntime::_new                     java.lang.Integer                            3948
+  C2  OptoRuntime::new_instance_C                  java.lang.Long                               3948
+  INT InterpreterRuntime::_new                     java.lang.String                             3948
+  INT InterpreterRuntime::_new                     java.lang.Object                               12
+
+C2 allocation sites (OptoRuntime::new_instance_C) resolved to compiled methods
+  java.lang.Integer              120000  in  [c2] ValueAllocs::cachedCall
+  java.lang.Integer               69000  in  0x7f0000015084 (unresolved)
+  ValueAllocs$Holder              50000  in  [c2] ValueAllocs::flatField
+  java.lang.Long                   3948  in  0x7f0000019030 (unresolved)

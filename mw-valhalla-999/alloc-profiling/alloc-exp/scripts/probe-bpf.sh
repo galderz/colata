@@ -24,4 +24,4 @@ CMD=$(echo $CMD)   # collapse repeated spaces: bpftrace -c turns each extra spac
 bpftrace -q -o "$RAW" "$BT" -c "$CMD"
 PID=$(sed -n 's/^cpid=//p' "$RAW")
 mv "/tmp/perf-$PID.map" "$OUTDIR/$SCEN-$MODE.perf.map" 2>/dev/null || echo "warning: no perf map for pid $PID" >&2
-python3 "$EXP_DIR/probe/probe-report.py" "$RAW" "$OUTDIR/$SCEN-$MODE.perf.map" | tee "$OUTDIR/$SCEN-$MODE.txt"
+"$JAVA" "$EXP_DIR/probe/ProbeReport.java" "$RAW" "$OUTDIR/$SCEN-$MODE.perf.map" | tee "$OUTDIR/$SCEN-$MODE.txt"

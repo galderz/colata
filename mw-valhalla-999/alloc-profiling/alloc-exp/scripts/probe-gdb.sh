@@ -23,4 +23,4 @@ timeout "${PROBE_TIMEOUT:-300}" gdb -q -batch -nx -ex "set debuginfod enabled of
          -cp "$CLASSES" ValueAllocs "$SCEN" "$ITERS" > "$OUTDIR/$SCEN-$MODE.gdb.log" 2>&1
 PID=$(sed -n 's/^cpid=//p' "$RAW")
 mv "/tmp/perf-$PID.map" "$OUTDIR/$SCEN-$MODE.perf.map"   # mv: leave no stale maps in /tmp
-python3 "$EXP_DIR/probe/probe-report.py" "$RAW" "$OUTDIR/$SCEN-$MODE.perf.map" | tee "$OUTDIR/$SCEN-$MODE.txt"
+"$JAVA" "$EXP_DIR/probe/ProbeReport.java" "$RAW" "$OUTDIR/$SCEN-$MODE.perf.map" | tee "$OUTDIR/$SCEN-$MODE.txt"
