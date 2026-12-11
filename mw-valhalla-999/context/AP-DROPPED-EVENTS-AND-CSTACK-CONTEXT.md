@@ -11,11 +11,11 @@ Read this first in a new session. Two questions, investigate all ramifications, 
 
 Profiling allocations of boxed classes (value classes, `--enable-preview`) in spring-quarkus-perf-comparison
 (quarkus3-jvm, 4 app vCPUs, many threads: vert.x event loops, executor workers, Hibernate/Agroal, OTel).
-See `E2E-BPF-SESSION-CONTEXT.md` (how to run, section 7) and `e2e-bpf-results/LONG-SITES-AND-AP-VS-BPF.md`.
+See `../alloc-profiling/async-profiler.md` (how to run; history in `../archive-2026-12-boxed-allocs/E2E-BPF-SESSION-CONTEXT.md` section 7) and `../results/2026-12-boxed-allocs/LONG-SITES-AND-AP-VS-BPF.md`.
 Recording: `asprof start -e alloc --alloc 1 --cstack vmx [--chunksize 100g] -o jfr -f x.jfr <pid>` on a JVM
 with `-XX:-UseTLAB` (every allocation takes the runtime path and is posted to JVMTI `SampledObjectAlloc`),
-attached after startup, stopped after the load. `./run-benchmark-vm.sh --with-preview --with-vc
---with-prof-ap-alloc` does all of it (~5.5 min); `asprof metrics` is logged before `asprof stop` in the run log.
+attached after startup, stopped after the load. `./run-benchmark.sh --variant <v> --mode ap-alloc`
+(pre-reorg: `run-benchmark-vm.sh --with-preview --with-vc --with-prof-ap-alloc`) does all of it (~5.5 min); `asprof metrics` is logged before `asprof stop` in the run log.
 
 ## Observations so far
 
@@ -89,7 +89,7 @@ could look up the nmethod) and whether the "vm" walker without mixed has the lev
 isx VM (Fedora 45, 24 vCPUs, 58 GB). JDK `~/src/jdk/build/release-linux-x86_64/images/jdk` (28-internal,
 Valhalla). async-profiler `~/src/async-profiler` 642ab2e built in `build/` (release 4.6 crashes this JDK on
 attach). Raw data: `~/e2e-runs/ap-1`, `~/e2e-runs/ap-2` (JFR, collapsed stacks, run.log with `asprof metrics`),
-`~/e2e-runs/bpf-2` (exact counts for comparison). Scripts: `compare-bpf-ap.py`,
+`~/e2e-runs/bpf-2` (exact counts for comparison). Scripts: `../archive-2026-12-boxed-allocs/compare-bpf-ap.py`,
 `spring-quarkus-perf-comparison/scripts/perf-lab/scripts/async-profiler/{JfrAllocCollapsed.java,ap-alloc-report.py}`.
-Clean up benchmark processes between runs (see `E2E-BPF-SESSION-CONTEXT.md` section 3; never `pkill -f` a
+Clean up benchmark processes between runs (`../run-support/cleanup.sh`; see `../alloc-profiling/bpf.md`; never `pkill -f` a
 pattern that appears in your own command line). Local commits are fine; don't push or open issues/PRs unless asked.

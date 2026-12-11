@@ -152,12 +152,12 @@ suggestions.
 2. Copy the work from the container instance `valhalla` (sizes on the reference build):
    | what | path in `valhalla` | size |
    |---|---|---|
-   | this directory without `target/` | `/home/agentuser/src/colata/mw-valhalla-999/alloc-exp` | < 1 MB |
+   | this directory without `target/` | `/home/agentuser/src/colata/mw-valhalla-999/alloc-profiling/alloc-exp` | < 1 MB |
    | JDK image | `/home/agentuser/src/jdk/build/release-linux-x86_64/images/jdk` | ~470 MB |
    | libjvm debug info | `/home/agentuser/src/jdk/build/release-linux-x86_64/support/modules_libs/java.base/server/libjvm.debuginfo` | ~940 MB |
    ```bash
    mkdir -p /tmp/xfer && cd /tmp/xfer
-   incus file pull -r valhalla/home/agentuser/src/colata/mw-valhalla-999/alloc-exp .
+   incus file pull -r valhalla/home/agentuser/src/colata/mw-valhalla-999/alloc-profiling/alloc-exp .
    rm -rf alloc-exp/target alloc-exp/build
    incus file pull -r valhalla/home/agentuser/src/jdk/build/release-linux-x86_64/images/jdk .
    incus file pull valhalla/home/agentuser/src/jdk/build/release-linux-x86_64/support/modules_libs/java.base/server/libjvm.debuginfo .

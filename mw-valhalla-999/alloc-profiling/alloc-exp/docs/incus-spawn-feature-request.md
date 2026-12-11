@@ -18,7 +18,7 @@ namespace for tracing. That covers `perf_event_open` for uprobes/kprobes, tracin
 types and tracefs access. No setting *inside* the container can fix this.
 
 Use case: JVM/HotSpot work needs uprobes on `libjvm.so` (for example, attributing heap allocations
-to the C2 compiler, see `~/src/colata/mw-valhalla-999/alloc-exp`). It can also use the USDT probes of a `--enable-dtrace` JDK
+to the C2 compiler, see `~/src/colata/mw-valhalla-999/alloc-profiling/alloc-exp`). It can also use the USDT probes of a `--enable-dtrace` JDK
 build, `perf`, and async-profiler's perf-events modes (`event=cpu` with kernel stacks), which hit
 the same restriction.
 
@@ -101,7 +101,7 @@ Inside a spawned instance (option 1 or 3), or through the helper (option 2):
 
 ```
 sudo bpftrace -e 'BEGIN { printf("ok\n"); exit(); }'
-cd ~/src/colata/mw-valhalla-999/alloc-exp && sudo -E scripts/probe-bpf.sh cached-call preview
+cd ~/src/colata/mw-valhalla-999/alloc-profiling/alloc-exp && sudo -E scripts/probe-bpf.sh cached-call preview
 ```
 
 The second command should print the same kind of report as `target/probe-gdb/cached-call-preview.txt`.

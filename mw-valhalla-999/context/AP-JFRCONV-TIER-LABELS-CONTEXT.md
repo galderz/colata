@@ -7,8 +7,8 @@ collapsed (and flame graph) output is a bug that could/should be fixed in async-
 ## Background
 
 Found while profiling allocations of boxed classes (value classes with `--enable-preview`) in the
-spring-quarkus-perf-comparison benchmark (`E2E-BPF-SESSION-CONTEXT.md` section 7,
-`e2e-bpf-results/LONG-SITES-AND-AP-VS-BPF.md` section 4). Recording: `asprof -e alloc --alloc 1 --cstack vmx`
+spring-quarkus-perf-comparison benchmark (`../archive-2026-12-boxed-allocs/E2E-BPF-SESSION-CONTEXT.md` section 7 (how-to now in `../alloc-profiling/async-profiler.md`),
+`../results/2026-12-boxed-allocs/LONG-SITES-AND-AP-VS-BPF.md` section 4). Recording: `asprof -e alloc --alloc 1 --cstack vmx`
 (mixed stacks: Java frames typed Interpreted / C1 compiled / JIT compiled (C2) / Inlined, plus the HotSpot
 C++/stub frames), JFR output, JVM with `-XX:-UseTLAB`.
 

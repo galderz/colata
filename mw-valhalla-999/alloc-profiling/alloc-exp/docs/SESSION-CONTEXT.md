@@ -90,7 +90,7 @@ noise.
   `env.sh` resolves default paths against `$SUDO_USER`'s home under sudo, so plain
   `sudo scripts/run-probes-bpf.sh` uses it. `~/xfer/jdk` is no longer needed.
 - Paths in the container:
-  - this directory: `~/src/colata/mw-valhalla-999/alloc-exp` (untracked in the colata repo);
+  - this directory: `~/src/colata/mw-valhalla-999/alloc-profiling/alloc-exp` (untracked in the colata repo);
   - JDK: `~/src/jdk/build/release-linux-x86_64/images/jdk`;
   - debuginfo: `.../support/modules_libs/java.base/server/libjvm.debuginfo`;
   - async-profiler: `~/src/async-profiler`.
