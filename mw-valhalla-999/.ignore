@@ -1,0 +1,2 @@
+# ripgrep and fd skip these by default; `rg -u` / `fd -u` still search them.
+archive-*/
